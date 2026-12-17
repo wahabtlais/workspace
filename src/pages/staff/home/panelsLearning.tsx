@@ -49,7 +49,7 @@ export function CurriculumPanel() {
         <StatTile label="Drafts" value={count("draft")} icon={<BookOpen />} to="/curriculum/curricula" />
         <StatTile label="In review" value={count("in_review")} tone="warning" icon={<ClipboardList />} to="/curriculum/reviews" />
         <StatTile label="Ready to publish" value={count("approved")} icon={<Send />} to="/curriculum/publishing" />
-        <StatTile label="Published courses" value={d.courses.length} sub="in Student & TF portals" icon={<GraduationCap />} to="/learning" />
+        <StatTile label="Published courses" value={d.courses.length} sub="in Student & TF portals" icon={<GraduationCap />} to="/learning/courses" />
       </div>
       <Card>
         <CardHeader title="Curriculum versions" subtitle="Both collections · running cohorts stay pinned to their published version" action={<AIAction label="Draft a lesson" prompt="Draft a lesson for an objective" context="Curriculum" />} />

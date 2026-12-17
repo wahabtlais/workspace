@@ -2,7 +2,7 @@ import type { RouteObject } from "react-router";
 import Requests from "@/pages/ops/Requests";
 import { Directory, OrgChart, Recruitment, StaffOnboarding } from "@/pages/ops/OpsPages";
 import { Assets, Leave, OpsTasks, Policies } from "@/pages/ops/OpsPages2";
-import { TeamsWorkload } from "@/pages/exec/ExecPages2";
+import { TeamsWorkload } from "@/pages/exec/Organization";
 
 export const opsRoutes: RouteObject[] = [
   { path: "operations", element: <Directory /> },

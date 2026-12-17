@@ -25,7 +25,7 @@ export default function Student360() {
   const persona = usePersona();
   const s = d.students.find((x) => x.id === id);
   if (!s) return <Workspace area="fb" title="Student not found"><p>Unknown student.</p></Workspace>;
-  if (access(persona, "fb") === "aggregate") return <Workspace area="fb" title="Restricted"><Card className="p-8 text-center"><Lock className="mx-auto size-6 text-muted" /><p className="mt-3">Your role sees aggregated Future Builders data only.</p></Card></Workspace>;
+  if (access(persona, "fb") === "aggregate" || !persona.grants.some((g) => g === "learner-PII" || g === "minor-PII")) return <Workspace area="fb" title="Restricted"><Card className="p-8 text-center"><Lock className="mx-auto size-6 text-muted" /><p className="mt-3">Your role sees aggregated Future Builders data only.</p></Card></Workspace>;
   const regs = d.registers.filter((r) => r.kind === "fb");
   const team = d.teams.find((t) => t.id === s.teamId);
   const project = d.projects.find((p) => p.id === team?.projectId);

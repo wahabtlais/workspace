@@ -28,7 +28,7 @@ function HubExplainer() {
     <div className="space-y-3">
       <Card className="p-4">
         <ol className="grid gap-3 md:grid-cols-3">
-          {[["1", "Curriculum Management", "Designs, reviews, approves and publishes versions of each curriculum.", "/curriculum"], ["2", "Learning Hub", "Turns each published version into a course in the right environment, and tracks progress and grading.", "/learning"], ["3", "Learners and teachers", "Take lessons, submit work, get feedback and certificates. Their feedback flows back to Curriculum.", "/curriculum/feedback"]].map(([n, t, b, to]) => (
+          {[["1", "Curriculum Management", "Designs, reviews, approves and publishes versions of each curriculum.", "/curriculum"], ["2", "Learning Hub", "Turns each published version into a course in the right environment, and tracks progress and grading.", "/learning/courses"], ["3", "Learners and teachers", "Take lessons, submit work, get feedback and certificates. Their feedback flows back to Curriculum.", "/curriculum/feedback"]].map(([n, t, b, to]) => (
             <li key={n} className="flex gap-3"><span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[13px] font-semibold text-brand-700">{n}</span><span><Link to={to} className="font-semibold hover:underline">{t}</Link><span className="block text-[13px] text-muted">{b}</span></span></li>
           ))}
         </ol>

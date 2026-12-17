@@ -14,7 +14,8 @@ export default function Students() {
   const d = useData();
   const persona = usePersona();
   const regs = d.registers.filter((r) => r.kind === "fb");
-  const agg = access(persona, "fb") === "aggregate";
+  // Students are minors: without a learner or minor personal-data grant, only aggregated figures are shown.
+  const agg = access(persona, "fb") === "aggregate" || !persona.grants.some((g) => g === "learner-PII" || g === "minor-PII");
   if (agg) {
     return (
       <Workspace area="fb" title="Students" description="Your role sees aggregated, de-identified figures only.">

@@ -1,6 +1,6 @@
 # CodeBrave Platform: Interactive Prototype
 
-A complete, navigable prototype of the CodeBrave platform for stakeholder review. Front-end only, with a simulated backend and **fictional data**.
+A complete, navigable prototype of the CodeBrave platform for stakeholder review. Front-end only, with a simulated backend and **fictional data**. One optional exception: lesson planning in the Lesson Studio co-author can use a real AI model through a small server-side API (off by default).
 
 ## Run it
 
@@ -9,12 +9,15 @@ npm install
 npm run dev        # http://localhost:5180
 npm run build      # typecheck + production build into dist/
 npm run preview    # serve dist/ at http://localhost:4173
+npm test           # automated tests (the AI provider is always mocked)
 ```
+
+Optional AI lesson planning: copy `.env.example` to `.env`, set `COAUTHOR_PROVIDER=openrouter`, `OPENROUTER_API_KEY` and `OPENROUTER_MODEL`, then restart `npm run dev`. The key stays on the server; see [docs/DEPLOYMENT.md, section 6b](docs/DEPLOYMENT.md#6b-optional-ai-lesson-planning).
 
 ## Documentation
 
 - [Platform user guide and capabilities reference](docs/CODEBRAVE_PLATFORM_GUIDE.md)
-- [Deployment (static hosting with Caddy or Nginx)](docs/DEPLOYMENT.md)
+- [Deployment (static hosting with Caddy or Nginx, optional AI planning API)](docs/DEPLOYMENT.md)
 
 ## What is in place (Phase A)
 

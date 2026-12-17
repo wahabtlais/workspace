@@ -4,6 +4,7 @@ import { certificationCriteria, isEligible } from "@/lib/certification";
 import { liveValues } from "@/lib/indicators";
 import { addDays, DEMO_TODAY, formatDate } from "@/lib/utils";
 import { AI_ACTIONS } from "./actions";
+import { canReadDoc } from "@/config/access";
 
 export interface AIRun {
   agent: string;
@@ -53,12 +54,12 @@ export function runScript(prompt: string, persona: Persona, d: DemoData, context
   if (has(p, "certif")) {
     const rows = d.tfs.filter((t) => t.cohortId === "tfc-2").map((t) => ({ t, c: certificationCriteria(d, t) }));
     const ready = rows.filter((r) => isEligible(r.c)), blocked = rows.filter((r) => r.c.some((x) => x.met === false));
-    return { agent: "Program Delivery Agent", steps: ["Evaluating certification criteria for TF Cohort 2026–27"], answer: [`${ready.length} TF${ready.length === 1 ? "" : "s"} meet every criterion; ${blocked.length} have a criterion not met; the rest are waiting for the post-training assessment.`, ...blocked.map((r) => `• ${r.t.name}: ${r.c.filter((x) => x.met === false).map((x) => `${x.label} (${x.detail})`).join("; ")}`), ...ready.map((r) => `• Ready: ${r.t.name}`)], sources: ["Attendance service: TF training", "Assessment Hub: TF assessments"] };
+    return { agent: "Program Delivery Agent", steps: ["Evaluating certification criteria for TF Cohort 2026–27"], answer: [`${ready.length} TF${ready.length === 1 ? "" : "s"} meet every criterion; ${blocked.length} have a criterion not met; the rest are waiting for the post-training assessment.`, ...blocked.map((r) => `• ${r.t.name}: ${r.c.filter((x) => x.met === false).map((x) => (persona.grants.includes("learner-PII") ? `${x.label} (${x.detail})` : `${x.label.replace(/ ≥.*/, "")} not met`)).join("; ")}`), ...ready.map((r) => `• Ready: ${r.t.name}`)], sources: ["Attendance service: TF training", "Assessment Hub: TF assessments"] };
   }
 
   if (has(p, "consent")) {
     const pend = d.students.filter((s) => s.status === "Pending consent");
-    return { agent: "Ask CodeBrave", steps: ["Checking consent records"], answer: pend.length ? [`${pend.length} admitted student${pend.length > 1 ? "s are" : " is"} waiting for guardian consent; their accounts stay inactive:`, ...pend.map((s) => `• ${s.firstName} (${s.cohortId === "fbc-3" ? "2027–28" : "2026–27"})`)] : ["No students are waiting for consent."], sources: ["Consent & Safeguarding service"] };
+    return { agent: "Ask CodeBrave", steps: ["Checking consent records"], answer: pend.length ? [`${pend.length} admitted student${pend.length > 1 ? "s are" : " is"} waiting for guardian consent; their accounts stay inactive${persona.grants.some((g) => g === "learner-PII" || g === "minor-PII") ? ":" : ". Names are visible to the Future Builders team only."}`, ...(persona.grants.some((g) => g === "learner-PII" || g === "minor-PII") ? pend.map((s) => `• ${s.firstName} (${s.cohortId === "fbc-3" ? "2027–28" : "2026–27"})`) : [])] : ["No students are waiting for consent."], sources: ["Consent & Safeguarding service"] };
   }
 
   if (has(p, "obligation", "deadline", "due")) {
@@ -90,7 +91,8 @@ export function runScript(prompt: string, persona: Persona, d: DemoData, context
   }
 
   if (has(p, "how do i", "policy", "leave", "register", "safeguard")) {
-    const kb = d.kb.find((k) => p.split(/\W+/).some((w) => w.length > 4 && k.title.toLowerCase().includes(w))) ?? d.kb[1];
+    const readable = d.kb.filter((k) => k.status !== "Draft" && canReadDoc(k, persona));
+    const kb = readable.find((k) => p.split(/\W+/).some((w) => w.length > 4 && k.title.toLowerCase().includes(w))) ?? readable.find((k) => k.id === "kb-2") ?? readable[0];
     return { agent: "Ask CodeBrave", steps: ["Searching the knowledge base"], answer: [`From “${kb.title}”:`, kb.summary, "Open the article in Knowledge for the full steps."], sources: [`Knowledge base: ${kb.title}`] };
   }
 
@@ -98,10 +100,10 @@ export function runScript(prompt: string, persona: Persona, d: DemoData, context
 }
 
 export const SUGGESTIONS: Record<string, string[]> = {
-  exec: ["How are we doing on our strategic priorities?", "Summarise open requests", "Which TFs are ready for certification?"],
+  exec: ["Give me learning insights", "How are we doing on our strategic priorities?", "Summarise open requests", "Which TFs are ready for certification?"],
   su_pm: ["Which TFs are ready for certification?", "Which schools haven’t been visited this month?", "Summarise pupil attendance this term"],
   su_po: ["Draft visit report for Cedar Hill", "Prepare a coaching plan", "Which schools haven’t been visited this month?"],
-  su_trainer: ["Which TFs are ready for certification?", "Show assessment submission status"],
+  su_trainer: ["Identify missing submissions", "Summarize class-level learning difficulties", "Which TFs are ready for certification?"],
   fb_pm: ["Which students are at risk?", "Who is missing guardian consent?", "Draft the Future Builders monthly report"],
   fb_po: ["Which students are at risk?", "Who is missing guardian consent?"],
   fb_trainer: ["Which students are at risk?", "Show assessment submission status"],

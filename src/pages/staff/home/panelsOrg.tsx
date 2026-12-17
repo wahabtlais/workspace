@@ -8,6 +8,7 @@ import { AIAction } from "@/components/shell/AskPanel";
 import { useData, useLookup } from "@/store/hooks";
 import { addDays, DEMO_TODAY, formatDate, relativeDay } from "@/lib/utils";
 import { MiniTable } from "./widgets";
+import { k, pipelineSummary } from "@/lib/exec";
 
 const REQ_TONE: Record<string, Tone> = { "In approval": "warning", Approved: "info", Assigned: "info", Completed: "success", Rejected: "danger" };
 
@@ -45,18 +46,19 @@ export function FundraisingPanel() {
   const pipe = STAGES.map((s) => ({ stage: s, value: Math.round(d.opportunities.filter((o) => o.stage === s).reduce((a, o) => a + o.amount, 0) / 1000) }));
   const due = d.obligations.filter((o) => o.status !== "Submitted" && o.due <= addDays(DEMO_TODAY, 45)).sort((a, b) => a.due.localeCompare(b.due));
   const open = d.opportunities.filter((o) => ["Identified", "Qualifying", "Drafting"].includes(o.stage)).sort((a, b) => a.deadline.localeCompare(b.deadline));
-  const pipelineK = pipe.slice(0, 4).reduce((a, p) => a + p.value, 0);
+  // Stages are reported separately: potential and in-progress funding are never added to submitted or awarded amounts.
+  const ps = pipelineSummary(d);
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatTile label="Open pipeline" value={"USD " + pipelineK + "k"} sub={`${open.length} opportunities before submission`} icon={<HandCoins />} to="/fundraising/opportunities" />
-        <StatTile label="Active grants" value={d.grants.filter((g) => g.status !== "Closed").length} sub="2 School Upskilling · 2 Future Builders" icon={<Target />} to="/fundraising/grants" />
+        <StatTile label="Before submission" value={"USD " + k(ps.potential.amount + ps.preparing.amount)} sub={`${open.length} opportunities identified, qualifying or drafting · not yet applied for`} icon={<HandCoins />} to="/fundraising/opportunities" />
+        <StatTile label="Submitted, awaiting decision" value={"USD " + k(ps.submitted.amount)} sub={`${ps.submitted.n} application${ps.submitted.n === 1 ? "" : "s"} · active grants: ${ps.activeGrants.n}`} icon={<Target />} to="/fundraising/opportunities" />
         <StatTile label="Obligations next 45 days" value={due.length} tone={due.length ? "warning" : "success"} icon={<CalendarClock />} to="/fundraising/obligations" />
         <StatTile label="Next deadline" value={open[0] ? relativeDay(open[0].deadline) : "—"} sub={open[0]?.title} icon={<TriangleAlert />} to="/fundraising/opportunities" />
       </div>
       <div className="grid gap-4 xl:grid-cols-5">
         <Card className="xl:col-span-3">
-          <CardHeader title="Pipeline by stage" subtitle="Total requested, USD thousands" action={<AIAction label="Check eligibility" prompt="Check eligibility for Girls in Tech Futures 2027" context="Opportunities" />} />
+          <CardHeader title="Pipeline by stage" subtitle="Amount requested at each stage, USD thousands. Each bar is separate; stages are not summed." action={<AIAction label="Check eligibility" prompt="Check eligibility for Girls in Tech Futures 2027" context="Opportunities" />} />
           <CardBody>
             <div className="h-[220px]">
               <ResponsiveContainer>
@@ -75,7 +77,7 @@ export function FundraisingPanel() {
           <CardHeader title="Upcoming obligations" action={<AIAction label="Draft donor report" prompt="Draft the semi-annual report for Northbridge" />} />
           <CardBody className="space-y-2">
             {due.map((o) => (
-              <Link key={o.id} to="/fundraising/obligations" className="flex items-center justify-between gap-3 rounded-lg border border-line p-2.5 hover:border-brand-200">
+              <Link key={o.id} to={`/fundraising/grants/${o.grantId}`} className="flex items-center justify-between gap-3 rounded-lg border border-line p-2.5 hover:border-brand-200">
                 <span className="min-w-0"><span className="block truncate text-[13px] font-medium">{o.title}</span><span className="block truncate text-[12px] text-muted">{d.grants.find((g) => g.id === o.grantId)?.title}</span></span>
                 <span className="shrink-0 text-right"><span className="block text-[12px] font-medium">{formatDate(o.due)}</span><Badge tone={o.status === "In review" ? "warning" : "neutral"}>{o.status}</Badge></span>
               </Link>

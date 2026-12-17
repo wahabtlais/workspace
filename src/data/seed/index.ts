@@ -8,6 +8,8 @@ import { decisions, grants, indicators, kb, obligations, opportunities, prioriti
 import { activity, inbox, notifications, requests } from "./work";
 import * as extra from "./extra";
 import { refine } from "./refine";
+import { buildLms } from "./lms";
+import { agentPolicies, enrichKb, execInbox, infoRequests, meetings, orgProjects, reports } from "./exec";
 
 /** Builds a fresh, deep-copied baseline dataset. Used on first load and by Reset Demo. */
 export function buildSeed(): DemoData {
@@ -29,11 +31,14 @@ export function buildSeed(): DemoData {
     forms,
     assessmentSessions: buildAssessmentSessions(classes, tfs, students),
     pupilResults: buildPupilResults(classes),
-    indicators, grants, obligations, opportunities, requests, risks, decisions, priorities, kb,
-    inbox, notifications, activity,
+    indicators, grants, obligations, opportunities, requests, risks, decisions, priorities, kb: enrichKb(kb),
+    inbox: [...execInbox, ...inbox], notifications, activity,
+    meetings, reports, orgProjects, infoRequests, agentPolicies,
     events: [], lessonInsights: [], interactives: [],
+    adoptions: [], deliveries: [], assessmentRecords: [], lessonAttempts: [],
   };
   const out = structuredClone(data);
   refine(out);
+  buildLms(out);
   return out;
 }

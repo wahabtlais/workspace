@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 export default function SectionPage() {
   const { pathname } = useLocation();
   const persona = usePersona();
-  const nav = findNav(pathname);
+  const nav = findNav(pathname, persona);
   if (!nav) return <PageHeader title="Page not found" description="This page doesn’t exist in the prototype." />;
   const { item, child } = nav;
   const exact = child?.path === pathname || item.path === pathname;

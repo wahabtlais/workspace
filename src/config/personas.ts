@@ -1,13 +1,19 @@
 import type { Persona, Surface } from "@/data/types";
+import { UP_PERSONAS } from "@/upskilling/roles";
 
-/** Demo personas (all fictional): one per role, plus learners, a class teacher and partners. */
+/** Demo personas (all fictional). The School Upskilling roles come first; the rest belong to the
+ *  earlier organisation-wide prototype and stay available as an archived direction. */
 export const personas: Persona[] = [
-  { id: "p-exec", name: "Rana Khoury", title: "Co-founder & Executive Director", role: "exec", surface: "staff", staffId: "s-rana", grants: ["standard", "financial"], scope: {}, summary: "Org indicators, decisions, risks and obligations", demoMoment: "Approves a donor report, assigns a risk follow-up, drills into a program" },
+  ...UP_PERSONAS,
+  { id: "p-exec", name: "Rana Khoury", title: "Co-founder & Executive Director", role: "exec", surface: "staff", staffId: "s-rana", grants: ["standard", "financial"], scope: {}, summary: "Direction, performance, funding and financial oversight", demoMoment: "Approves a donor report, assigns a risk follow-up, drills into a program" },
+  { id: "p-exec-2", name: "Karim Nassar", title: "Co-founder & Programs Director", role: "exec", surface: "staff", staffId: "s-karim", grants: ["standard", "financial"], scope: {}, summary: "Program delivery, educational quality, curriculum and program teams", demoMoment: "Reviews a school, decides the TF training extension, prepares the management meeting" },
   { id: "p-su-pm", name: "Maya Saleh", title: "Project Manager, School Upskilling", role: "su_pm", surface: "staff", staffId: "s-maya", grants: ["standard", "learner-PII"], scope: {}, summary: "TF pipeline, certification, school coverage, pupil summaries", demoMoment: "Approves a certification batch and an attendance correction" },
   { id: "p-su-po", name: "Omar Haddad", title: "Project Officer, School Upskilling", role: "su_po", surface: "staff", staffId: "s-omar", grants: ["standard", "learner-PII", "pupil-data"], scope: { schoolIds: ["sch-01", "sch-02", "sch-03", "sch-04", "sch-05", "sch-11"] }, summary: "Today’s visits, forms to complete, sync status", demoMoment: "Completes an observation offline; a coaching task is created" },
-  { id: "p-su-trainer", name: "Jad Mansour", title: "Trainer, School Upskilling", role: "su_trainer", surface: "staff", staffId: "s-jad", grants: ["standard", "learner-PII"], scope: { tfCohortIds: ["tfc-2"] }, summary: "Training sessions, TF progress, grading queue", demoMoment: "Records a training register and grades a TF assignment" },
+  { id: "p-su-trainer", name: "Jad Mansour", title: "Teacher Trainer, School Upskilling", role: "su_trainer", surface: "staff", staffId: "s-jad", grants: ["standard", "learner-PII"], scope: { tfCohortIds: ["tfc-2"], schoolIds: ["sch-01", "sch-02", "sch-03", "sch-07", "sch-09", "sch-11"] }, summary: "Supports teachers in 6 schools, runs pupil assessments, trains TFs", demoMoment: "Verifies assessment records against the attendance sheet without seeing answers" },
+  { id: "p-su-trainer-2", name: "Nour Aziz", title: "Teacher Trainer, School Upskilling", role: "su_trainer", surface: "staff", staffId: "s-nour", grants: ["standard", "learner-PII"], scope: { tfCohortIds: ["tfc-2"], schoolIds: ["sch-04", "sch-05", "sch-06", "sch-08", "sch-10", "sch-12"] }, summary: "Supports teachers in 6 schools (Northern, Coastal, Central), runs pupil assessments", demoMoment: "Closes assessment gaps at Stonebridge after the Upskilling Manager’s follow-up" },
   { id: "p-fb-pm", name: "Tarek Daher", title: "Project Manager, Future Builders", role: "fb_pm", surface: "staff", staffId: "s-tarek", grants: ["standard", "learner-PII", "minor-PII"], scope: { fbCohortIds: ["fbc-1", "fbc-2", "fbc-3"] }, summary: "Admissions funnel, cohort health, client projects, placements", demoMoment: "Admits an applicant; consent blocks activation until a guardian approves" },
   { id: "p-fb-po", name: "Hala Rizk", title: "Project Officer, Future Builders", role: "fb_po", surface: "staff", staffId: "s-hala", grants: ["standard", "learner-PII", "minor-PII"], scope: { fbCohortIds: ["fbc-2"] }, summary: "Attendance follow-ups, internships, client relationships", demoMoment: "Follows up an absence streak and matches an internship" },
+  { id: "p-fb-teacher", name: "Dana Issa", title: "Future Builders Teacher, Web Development", role: "fb_trainer", surface: "staff", staffId: "s-dana", grants: ["standard", "learner-PII"], scope: { fbCohortIds: ["fbc-2"] }, summary: "Web pathway lessons, live sessions, assignments and student feedback", demoMoment: "Teaches “How the web works” and sees which ideas the class still finds hard" },
   { id: "p-fb-trainer", name: "Sami Khalil", title: "Trainer & Mentor, AI Pathway", role: "fb_trainer", surface: "staff", staffId: "s-sami", grants: ["standard", "learner-PII"], scope: { fbCohortIds: ["fbc-2"] }, summary: "Cohort progress, at-risk students, team milestones", demoMoment: "Reviews a team milestone; AI summarises at-risk students" },
   { id: "p-curriculum", name: "Yasmin Awad", title: "Curriculum Manager", role: "curriculum", surface: "staff", staffId: "s-yasmin", grants: ["standard"], scope: {}, summary: "Both collections, reviews, outcomes, improvement backlog", demoMoment: "Drafts a lesson with AI, sends for review, publishes to a portal" },
   { id: "p-ops", name: "Ziad Hamdan", title: "Operations & HR Lead", role: "ops_hr", surface: "staff", staffId: "s-ziad", grants: ["standard", "staff-HR", "financial"], scope: {}, summary: "Requests queue, leave, onboarding, assets, workload", demoMoment: "Approves an equipment request and assigns an asset" },
@@ -25,6 +31,7 @@ export const personas: Persona[] = [
 ];
 
 export const SURFACE_LABEL: Record<Surface, string> = {
+  platform: "School Upskilling Platform",
   staff: "Staff Workspace",
   teacher: "Class Teacher",
   tf: "TF Learning Portal",
@@ -33,6 +40,7 @@ export const SURFACE_LABEL: Record<Surface, string> = {
 };
 
 export const SURFACE_HOME: Record<Surface, string> = {
+  platform: "/start",
   staff: "/",
   teacher: "/teacher",
   tf: "/tf",

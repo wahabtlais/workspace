@@ -52,7 +52,7 @@ export function ActivityFeed() {
   const activity = useData().activity;
   return (
     <Card>
-      <CardHeader title="Recent activity" subtitle="Across the workspaces you can see" />
+      <CardHeader title="Recent activity" subtitle="Across the areas you can see" />
       <CardBody className="pt-0">
         <ol className="space-y-3">
           {activity.slice(0, 6).map((a) => (

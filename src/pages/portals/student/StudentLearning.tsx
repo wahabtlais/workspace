@@ -9,7 +9,10 @@ import { useDemo } from "@/store/demoStore";
 import { toast } from "@/store/uiStore";
 import { useData, usePersona } from "@/store/hooks";
 import { DEMO_TODAY, formatDate, relativeDay, uid } from "@/lib/utils";
-import { WebJourneyActivity } from "@/components/interactive/Interactive";
+import { Link, useNavigate } from "react-router";
+import { ArrowRight, Compass, Sparkles } from "lucide-react";
+import { WebLesson } from "@/components/lms/WebLesson";
+import { WEB_LESSON_KEY } from "@/lib/webLesson";
 
 export function useMe() {
   const d = useData();
@@ -34,16 +37,26 @@ export function MyLearning() {
     <div className="space-y-5">
       {mine.length > 1 && <div className="flex flex-wrap gap-2">{mine.map((c) => <button key={c.id} onClick={() => setSel(c.id)} className={`rounded-full border px-3 py-1 text-[13px] ${c.id === course.id ? "border-fb bg-fb-50 font-medium text-fb" : "border-line text-muted"}`}>{c.title}</button>)}</div>}
       <div><h1 className="text-[24px] font-semibold">{course.title}</h1><p className="text-[13px] text-muted">Version {v.label} · {done.length} of {total} lessons complete</p><Progress value={(done.length / total) * 100} className="mt-2 max-w-md" /></div>
-      {d.interactives.filter((x) => x.status === "published" && x.curriculumId === course.curriculumId).map((x) => (
-        <Card key={x.lessonTitle} className="p-4">
-          <div className="flex flex-wrap items-center gap-2"><Badge tone="fb">New interactive activity</Badge><span className="font-semibold">{x.lessonTitle}</span><Badge tone="outline" className="ml-auto">AI-generated, reviewed by your curriculum team</Badge></div>
-          <div className="mt-3"><WebJourneyActivity /></div>
-        </Card>
-      ))}
+      {course.curriculumId === "cur-web" && (() => {
+        const att = d.lessonAttempts.find((x) => x.learnerId === me.id && x.lessonKey === WEB_LESSON_KEY);
+        return (
+          <Card className="overflow-hidden border-fb/30">
+            <div className="flex flex-wrap items-center gap-4 bg-gradient-to-r from-fb-50 to-surface p-5">
+              <span className="flex size-12 items-center justify-center rounded-2xl bg-fb text-white"><Compass className="size-6" /></span>
+              <div className="min-w-0 flex-1">
+                <p className="flex flex-wrap items-center gap-2 text-[12px] font-semibold uppercase tracking-wide text-fb">Interactive lesson {att?.completedAt ? <Badge tone="success">Completed</Badge> : att ? <Badge tone="info">In progress</Badge> : <Badge tone="fb">New</Badge>}</p>
+                <p className="mt-0.5 text-[18px] font-semibold">How the web works</p>
+                <p className="text-[13px] text-muted">Send a request, follow it through DNS and the server, break it on purpose, then check what you understood. About 20 minutes.</p>
+              </div>
+              <Button asChild size="lg" className="bg-fb hover:bg-fb/90"><Link to="/student/learning/how-the-web-works">{att?.completedAt ? "Review the lesson" : att ? "Continue" : "Start the lesson"} <ArrowRight /></Link></Button>
+            </div>
+          </Card>
+        );
+      })()}
       {v.modules.map((m, i) => (
         <Card key={m.id}><CardHeader icon={<BookOpen />} title={`Module ${i + 1}: ${m.title}`} />
           <ul className="divide-y divide-line border-t border-line">{m.lessons.map((l) => { const isDone = done.includes(l.id); return (
-            <li key={l.id} className="flex items-center gap-3 px-5 py-3">{isDone ? <CheckCircle2 className="size-5 text-emerald-600" /> : <Circle className="size-5 text-line-strong" />}<span className="flex-1 text-[14px]">{l.title}</span><span className="text-[12px] text-muted">{l.minutes} min</span>{!isDone && <Button size="sm" variant="secondary" onClick={() => complete(l.id)}>Mark complete</Button>}</li>
+            <li key={l.id} className="flex items-center gap-3 px-5 py-3">{isDone ? <CheckCircle2 className="size-5 text-emerald-600" /> : <Circle className="size-5 text-line-strong" />}<span className="flex-1 text-[14px]">{l.title}{l.title === "How the web works" && <Badge tone="fb" className="ml-2"><Sparkles className="size-3" /> Interactive</Badge>}</span><span className="text-[12px] text-muted">{l.minutes} min</span>{l.title === "How the web works" ? <Button asChild size="sm" variant={isDone ? "ghost" : "secondary"}><Link to="/student/learning/how-the-web-works">{isDone ? "Review" : "Open"}</Link></Button> : !isDone && <Button size="sm" variant="secondary" onClick={() => complete(l.id)}>Mark complete</Button>}</li>
           ); })}</ul>
         </Card>
       ))}
@@ -77,6 +90,22 @@ export function MyAssignments() {
         </Card>
       ); })}
       <Dialog open={!!open} onOpenChange={(o) => !o && setOpen(null)}>{open && <DialogContent title="Submit your work" footer={<><DialogClose asChild><Button variant="secondary">Cancel</Button></DialogClose><Button onClick={() => submit(open)}>Submit</Button></>}><Textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder="Paste a link to your work and add a short note for your trainer" /></DialogContent>}</Dialog>
+    </div>
+  );
+}
+
+/** The interactive lesson as a student takes it. Progress and results are saved to the learner's record. */
+export function StudentLesson() {
+  const me = useMe();
+  const d = useData();
+  const nav = useNavigate();
+  const asg = d.lmsAssignments.find((a) => a.lessonTitle === "How the web works");
+  // Read once when the page opens; the lesson then saves as the student goes.
+  const [resume] = useState(() => d.lessonAttempts.find((a) => a.learnerId === me.id && a.lessonKey === WEB_LESSON_KEY));
+  return (
+    <div className="space-y-4">
+      <nav className="text-[13px] text-muted"><Link to="/student/learning" className="hover:underline">My learning</Link> › Web Development › Foundations of the web › <span className="text-fg">How the web works</span></nav>
+      <WebLesson learnerId={me.id} resume={resume} assignmentDue={asg ? relativeDay(asg.due) : undefined} onExit={() => nav("/student/learning")} />
     </div>
   );
 }

@@ -92,7 +92,7 @@ export function TodayClasses({ basePath, showLang }: { basePath: string; showLan
         </Card>
       )}
 
-      {myClasses.length > 0 && <ClassCurriculum grades={[...new Set(myClasses.map((c) => c.grade))]} lang={lang} />}
+      {myClasses.length > 0 && <ClassCurriculum grades={[...new Set(myClasses.map((c) => c.grade))]} lang={lang} lessonsPath={`${basePath}/lessons`} />}
 
       <Card>
         <CardHeader icon={<Users />} title={t("attendanceThisTerm")} />

@@ -10,6 +10,9 @@ import { AIAction } from "@/components/shell/AskPanel";
 import { MiniTable } from "@/pages/staff/home/widgets";
 import { useData, useLookup } from "@/store/hooks";
 import { formatDate } from "@/lib/utils";
+import { HEALTH_LABEL, indicatorHealth, pctOf, PERIOD } from "@/lib/exec";
+import { HealthBadge, ProvenanceTag } from "@/pages/exec/ui";
+import { AskOwnerButton } from "@/pages/exec/AskOwner";
 
 
 import { useLiveIndicators } from "@/lib/indicators";
@@ -56,12 +59,20 @@ export function IndicatorDetail() {
   const grants = d.grants.filter((g) => i.grantIds.includes(g.id));
   return (
     <Workspace area="results" hideSubnav title={`${i.code} · ${i.name}`} description={i.source}
-      crumbs={[{ label: "Results & Indicators", to: "/results" }, { label: "Indicator library", to: "/results/library" }, { label: i.code }]} aiActions={<AIAction label="Explain this variance" prompt="Draft an indicator variance note" context={i.code} />}>
+      crumbs={[{ label: "Results & Indicators", to: "/results" }, { label: "Indicator library", to: "/results/library" }, { label: i.code }]} aiActions={<AIAction label="Explain this variance" prompt="Draft an indicator variance note" context={i.code} />}
+      meta={<><HealthBadge health={indicatorHealth(i)} label={`${HEALTH_LABEL[indicatorHealth(i)]} · ${pctOf(i)}% of target`} /><ProvenanceTag illustrative={i.illustrative} /></>}
+      actions={<AskOwnerButton topic={`${i.code}: clarification`} ownerId={i.ownerId} link={`/results/${i.id}`} kind="Clarification" related={{ kind: "indicator", id: i.id, label: `${i.code} ${i.name}` }} question={i.illustrative ? `${i.code} is entered manually. Can you confirm the current figure and its source?` : `Can you explain the latest movement in ${i.code} and confirm the figure is complete?`} label={`Request clarification from ${L.person(i.ownerId).split(" ")[0]}`} />}>
+      {(() => { const ev = d.evidence.filter((e) => e.indicatorIds.includes(i.id)); const stale = i.illustrative; return (ev.length === 0 || stale) && (
+        <Card className="flex flex-wrap items-center gap-3 border-amber-200 bg-amber-50/50 p-3 text-[13px]">
+          <span className="min-w-0 flex-1"><span className="font-semibold text-amber-900">Data gaps: </span>{[ev.length === 0 ? "no supporting evidence (story, photo or document) is linked to this indicator" : "", stale ? `the value is entered manually (last entry ${[...i.series].reverse().find((x) => x.value > 0)?.period ?? "unknown"}), not calculated from records` : ""].filter(Boolean).join("; ")}.</span>
+          {ev.length === 0 && <AskOwnerButton topic={`${i.code}: missing evidence`} ownerId={i.ownerId} link={`/results/${i.id}`} kind="Missing evidence" related={{ kind: "indicator", id: i.id, label: `${i.code} ${i.name}` }} question={`${i.code} has no supporting evidence linked. Could you add a consented story, photo or document to the evidence library?`} label="Request missing evidence" />}
+        </Card>
+      ); })()}
       <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
         <Card><CardHeader title="Trend" subtitle={`Target ${i.target}${i.unit === "%" ? "%" : ""} · earlier months are illustrative snapshots${i.live ? "; the latest point is calculated live" : ""}`} /><CardBody>
           <div className="h-[240px]"><ResponsiveContainer><LineChart data={series} margin={{ left: -12, right: 16, top: 8 }}><CartesianGrid vertical={false} stroke="#eef0f3" /><XAxis dataKey="period" tick={{ fontSize: 11, fill: "#5f6b7a" }} axisLine={false} tickLine={false} /><YAxis tick={{ fontSize: 11, fill: "#5f6b7a" }} axisLine={false} tickLine={false} /><Tooltip /><ReferenceLine y={i.target} stroke="#8a94a3" strokeDasharray="4 4" label={{ value: "Target", fontSize: 11, fill: "#5f6b7a", position: "insideTopRight" }} /><Line dataKey="value" stroke="#3366bf" strokeWidth={2} dot={{ r: 4, fill: "#3366bf", stroke: "#fff", strokeWidth: 2 }} /></LineChart></ResponsiveContainer></div>
         </CardBody></Card>
-        <Card><CardHeader title="Details" /><CardBody><KeyValue cols={2} items={[["Current", `${i.current}${i.unit === "%" ? "%" : ""}`], ["Baseline", i.baseline], ["Owner", L.person(i.ownerId)], ["Computation", i.live ? "Live from platform records" : "Illustrative snapshot (not calculated)"]]} /><p className="mt-4 text-[12px] font-medium text-muted">Used in grants</p>{grants.map((g) => <Link key={g.id} to={`/fundraising/grants/${g.id}`} className="block text-[13px] text-brand-700 hover:underline">{g.title}</Link>)}</CardBody></Card>
+        <Card><CardHeader title="Details" /><CardBody><KeyValue cols={2} items={[["Current", `${i.current}${i.unit === "%" ? "%" : ""}`], ["Target", `${i.target}${i.unit === "%" ? "%" : ""}`], ["Baseline", i.baseline], ["Period", PERIOD[i.id] ?? "2026–27"], ["Owner", L.person(i.ownerId)], ["Computation", i.live ? "Live from platform records" : "Illustrative snapshot (not calculated)"], ["Last updated", i.live ? "Today (recalculated)" : [...i.series].reverse().find((x) => x.value > 0)?.period ?? "—"], ["Evidence items", String(d.evidence.filter((e) => e.indicatorIds.includes(i.id)).length)]]} /><p className="mt-4 text-[12px] font-medium text-muted">Used in grants</p>{grants.map((g) => <Link key={g.id} to={`/fundraising/grants/${g.id}`} className="block text-[13px] text-brand-700 hover:underline">{g.title}</Link>)}</CardBody></Card>
       </div>
       <Card><CardHeader title="Definition" subtitle={i.live ? "Calculated live from platform records" : "Illustrative snapshot, not calculated from platform records"} /><CardBody><KeyValue cols={2} items={[["What it measures", DEFINITIONS[i.id]?.[0] ?? i.name], ["How it is calculated", DEFINITIONS[i.id]?.[1] ?? "Recorded manually by the indicator owner (illustrative in the prototype)."], ["Period", DEFINITIONS[i.id]?.[2] ?? "Academic year 2026–27"], ["Target and owner", `${i.target}${i.unit === "%" ? "%" : ""} · ${L.person(i.ownerId)}`], ["Evidence", <Link to="/results/evidence" className="text-brand-700 hover:underline">Evidence library (consented stories and documents)</Link>]]} /></CardBody></Card>
       <Card><CardHeader icon={<Database />} title="Provenance" subtitle="The records behind this number (aggregated where learners are minors)" /><CardBody>

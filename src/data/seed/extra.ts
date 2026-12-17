@@ -1,4 +1,4 @@
-import type { Announcement, Asset, AuditEntry, BacklogItem, DocumentRec, EvidenceItem, LeaveEntry, Meeting, MentorSession, OnboardingRec, Resource, SafeguardingCase, TemplateDoc, TrainerFeedback, Vacancy } from "../types";
+import type { Announcement, Asset, AuditEntry, BacklogItem, DocumentRec, EvidenceItem, LeaveEntry, MentorSession, OnboardingRec, Resource, SafeguardingCase, TemplateDoc, TrainerFeedback, Vacancy } from "../types";
 
 export const assets: Asset[] = [
   { id: "as-01", tag: "CB-LT-014", type: "Laptop", model: "14-inch staff laptop", status: "On loan", holder: "s-omar", location: "Field", dueBack: "2027-06-30" },
@@ -20,16 +20,6 @@ export const leave: LeaveEntry[] = [
   { id: "lv-4", staffId: "s-omar", type: "Sick", from: "2026-11-12", to: "2026-11-12", status: "Approved" },
   { id: "lv-5", staffId: "s-ghassan", type: "Annual", from: "2026-12-28", to: "2027-01-02", status: "Approved" },
   { id: "lv-6", staffId: "s-reem", type: "Annual", from: "2026-11-30", to: "2026-12-01", status: "Approved" },
-];
-
-export const meetings: Meeting[] = [
-  { id: "mt-1", title: "Management meeting", date: "2026-11-24", attendees: ["s-rana", "s-karim", "s-maya", "s-tarek", "s-joelle", "s-ziad"], status: "Upcoming",
-    agenda: [{ item: "Decision: Education Resilience Window go / no-go", source: "Decisions" }, { item: "Off-track: observation score 2.8 vs 3.0", source: "Indicators" }, { item: "Risk: grant gr-4 closing with open client project", source: "Risks" }, { item: "Approve 6 replacement field tablets", source: "Approvals" }],
-    decisions: [], followUps: [] },
-  { id: "mt-2", title: "Management meeting", date: "2026-11-10", attendees: ["s-rana", "s-karim", "s-maya", "s-tarek", "s-joelle"], status: "Held",
-    agenda: [{ item: "TF cohort 2026–27 progress", source: "School Upskilling" }, { item: "FB admissions cycle", source: "Future Builders" }],
-    decisions: ["Start FB 2027–28 admissions on 25 Oct", "Adopt the annual pupil pre/post assessment in all partner schools"],
-    followUps: [{ text: "Investigate Stonebridge attendance decline", ownerId: "s-maya", done: false }, { text: "Prepare tablet replacement budget", ownerId: "s-ziad", done: true }] },
 ];
 
 export const evidence: EvidenceItem[] = [
@@ -62,7 +52,7 @@ export const trainerFeedback: TrainerFeedback[] = [
 export const backlog: BacklogItem[] = [
   { id: "bl-1", curriculumId: "cur-ai", title: "Add train/test split lesson before model evaluation", source: "Trainer feedback + low quiz item scores", priority: "High", status: "In next version" },
   { id: "bl-2", curriculumId: "cur-tf", title: "Extend device-management practice time", source: "Trainer feedback (2 trainers)", priority: "Medium", status: "Planned" },
-  { id: "bl-3", curriculumId: "cur-cls", title: "Simplify Unit 2 vocabulary for Grade 5", source: "Pupil pre-assessment item analysis", priority: "Medium", status: "Idea" },
+  { id: "bl-3", curriculumId: "cur-cls", title: "Simplify Grade 6 lesson vocabulary for pupils learning in Arabic", source: "Pupil pre-assessment item analysis", priority: "Medium", status: "Idea" },
   { id: "bl-4", curriculumId: "cur-web", title: "Add a messier real-world form example", source: "Trainer feedback", priority: "Low", status: "Idea" },
   { id: "bl-5", curriculumId: "cur-tf", title: "Add practicum module", source: "Cohort 2025–26 outcomes", priority: "High", status: "In next version" },
 ];

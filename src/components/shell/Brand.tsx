@@ -1,12 +1,20 @@
 import { cn } from "@/lib/utils";
 
+/** Official CodeBrave assets (from codebrave.org), served from /public/brand. */
+export const BRAND_ASSET = (file: string) => `${import.meta.env.BASE_URL}brand/${file}`;
+
+/** The CodeBrave mark (pixel bracket) on the deep CodeBrave green tile. */
 export function BrandMark({ className, size = 28 }: { className?: string; size?: number }) {
   return (
-    <svg viewBox="0 0 32 32" width={size} height={size} className={cn("shrink-0", className)} aria-hidden>
-      <rect width="32" height="32" rx="8" fill="#254fa3" />
-      <path d="M12 10l-5 6 5 6M20 10l5 6-5 6" stroke="#F6B04A" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
+    <span className={cn("inline-flex shrink-0 items-center justify-center rounded-lg bg-cb-deep", className)} style={{ width: size, height: size }} aria-hidden>
+      <img src={BRAND_ASSET("codebrave-mark-white.png")} alt="" style={{ width: size * 0.62, height: size * 0.62 }} />
+    </span>
   );
+}
+
+/** Full CodeBrave wordmark. `tone="light"` = white logo (dark backgrounds); `tone="dark"` = black logo (light backgrounds). */
+export function Logo({ tone = "light", className }: { tone?: "light" | "dark"; className?: string }) {
+  return <img src={BRAND_ASSET("codebrave-logo-white.png")} alt="CodeBrave" className={cn("h-6 w-auto", tone === "dark" && "logo-dark", className)} />;
 }
 
 export function Brand({ sub, dark = true }: { sub?: string; dark?: boolean }) {

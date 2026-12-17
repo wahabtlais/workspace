@@ -40,7 +40,7 @@ export function deleteEvent(id: string) {
 export interface CalItem {
   id: string; title: string; type: EventType; date: string; start?: string; end?: string; location?: string;
   online?: boolean; meetLink?: string; participantIds: string[]; external?: string[]; agenda?: string; description?: string;
-  related?: CalendarEvent["related"]; source: "Calendar" | "Visits" | "TF training" | "FB sessions" | "Grant obligations" | "Leave"; link?: string; event?: CalendarEvent;
+  related?: CalendarEvent["related"]; source: "Calendar" | "Visits" | "TF training" | "FB sessions" | "Grant obligations" | "Leave" | "Meetings" | "Decisions" | "Projects"; link?: string; event?: CalendarEvent;
 }
 
 export function calendarItems(d: DemoData): CalItem[] {
@@ -52,6 +52,10 @@ export function calendarItems(d: DemoData): CalItem[] {
   }
   for (const t of d.trainingSessions) { const [a, b] = t.time.split("–"); items.push({ id: t.id, title: `TF training: ${t.title}`, type: "Training", date: t.date, start: a, end: b, location: t.venue, participantIds: [t.trainerId], source: "TF training", link: "/school-upskilling/training", related: { kind: "cohort", id: t.tfCohortId, label: "TF Cohort 2026–27" } }); }
   for (const s of d.fbSessions) { const [a, b] = s.time.split("–"); items.push({ id: s.id, title: `${s.type}: ${s.title}`, type: "Future Builders", date: s.date, start: a, end: b, location: "Innovation hub", participantIds: [s.leadId], source: "FB sessions", link: "/future-builders/cohorts", related: { kind: "cohort", id: s.cohortId, label: "FB 2026–27" } }); }
+  // Leadership meetings without their own event yet, decision deadlines and project milestones.
+  for (const m of d.meetings) if (!d.events.some((e) => e.id === `ev-${m.id}`)) items.push({ id: `mt-${m.id}`, title: m.title, type: "Meeting", date: m.date, start: m.start, end: m.end, location: m.location, participantIds: m.attendees, source: "Meetings", link: `/executive/meetings/${m.id}`, agenda: m.agenda.map((a) => a.item).join(" · ") || undefined });
+  for (const x of d.decisions) if (x.status === "Pending" || x.status === "Info requested") items.push({ id: `dl-${x.id}`, title: `Decision due: ${x.title}`, type: "Deadline", date: x.due, participantIds: [x.ownerId ?? "s-rana", "s-karim"].filter((v, i, a) => a.indexOf(v) === i), source: "Decisions", link: `/executive/decisions/${x.id}` });
+  for (const p of d.orgProjects) for (const ms of p.milestones) if (ms.status !== "Done" && !ms.decisionId && !ms.obligationId) items.push({ id: `pm-${p.id}-${ms.title}`, title: `Milestone: ${ms.title}`, type: "Deadline", date: ms.due, participantIds: [p.ownerId], source: "Projects", link: `/executive/projects/${p.id}` });
   for (const o of d.obligations) items.push({ id: o.id, title: `Due: ${o.title}`, type: "Grant obligation", date: o.due, participantIds: [o.ownerId], source: "Grant obligations", link: "/fundraising/obligations" });
   for (const l of d.leave) {
     for (let day = l.from; day <= l.to; day = addDays(day, 1)) {

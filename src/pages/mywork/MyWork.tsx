@@ -1,6 +1,9 @@
 import { useState } from "react";
-import { ArrowLeft, Briefcase, BookOpen, Landmark, Paperclip, Plus, Rocket, School, Sparkles, UserCheck } from "lucide-react";
-import type { OpsRequest, RequestDestination } from "@/data/types";
+import { ArrowLeft, BellRing, Briefcase, BookOpen, Landmark, Paperclip, Plus, Rocket, School, Sparkles, UserCheck } from "lucide-react";
+import { Link } from "react-router";
+import type { InfoRequest, OpsRequest, RequestDestination } from "@/data/types";
+import { Card } from "@/components/ui/card";
+import { remindInfoRequest, replyInfoRequest } from "@/store/execActions";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input, Textarea } from "@/components/ui/misc";
@@ -30,7 +33,7 @@ function fieldsFor(type: RType, schools: string[]): Field[] {
     case "Travel": return [{ key: "dest", label: "Destination" }, { key: "from", label: "From", kind: "date" }, { key: "to", label: "To", kind: "date" }, { key: "purpose", label: "Purpose", kind: "textarea" }, { key: "cost", label: "Estimated cost (USD)", kind: "number" }];
     case "Leave": return [{ key: "leaveType", label: "Leave type", kind: "select", options: ["Annual", "Sick", "Training", "Unpaid"] }, { key: "from", label: "From", kind: "date" }, { key: "to", label: "To", kind: "date" }, { key: "notes", label: "Notes", kind: "textarea" }];
     case "Purchase": return [{ key: "item", label: "Item or service" }, { key: "supplier", label: "Preferred supplier (optional)" }, { key: "cost", label: "Amount (USD)", kind: "number" }, { key: "why", label: "Justification", kind: "textarea" }];
-    case "Curriculum": return [{ key: "program", label: "Program", kind: "select", options: ["School Upskilling", "Future Builders", "Teaching Fellows"] }, { key: "grade", label: "Grade or pathway", placeholder: "e.g. Grades 5–6" }, { key: "lesson", label: "Lesson or resource", placeholder: "e.g. Unit 2 worksheets" }, { key: "why", label: "What is needed and why", kind: "textarea" }];
+    case "Curriculum": return [{ key: "program", label: "Program", kind: "select", options: ["School Upskilling", "Future Builders", "Teaching Fellows"] }, { key: "grade", label: "Grade or pathway", placeholder: "e.g. Grade 6" }, { key: "lesson", label: "Lesson or resource", placeholder: "e.g. Grade 6 worksheets" }, { key: "why", label: "What is needed and why", kind: "textarea" }];
     case "Program support": return [{ key: "where", label: "School or cohort", kind: "select", options: schools }, { key: "issue", label: "Issue" }, { key: "help", label: "Requested assistance", kind: "textarea" }];
     default: return [{ key: "subject", label: "Subject" }, { key: "desc", label: "Description", kind: "textarea" }];
   }
@@ -136,15 +139,64 @@ function NewRequest({ onClose }: { onClose: () => void }) {
   );
 }
 
+function LeadershipRequest({ r }: { r: InfoRequest }) {
+  const L = useLookup();
+  const p = usePersona();
+  const [text, setText] = useState("");
+  const [open, setOpen] = useState(r.status !== "Closed");
+  const mineSent = r.fromId === p.staffId;
+  const overdue = r.status === "Open" && r.due < DEMO_TODAY;
+  return (
+    <Card className="p-4">
+      <button className="flex w-full flex-wrap items-start gap-3 text-left" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <span className="min-w-0 flex-1"><span className="flex flex-wrap items-center gap-2"><span className="font-semibold">{r.topic}</span><Badge tone="outline">{r.kind}</Badge></span>
+          <span className="mt-0.5 block text-[12.5px] text-muted">{mineSent ? `To ${L.person(r.toId)}` : `From ${L.person(r.fromId)}`} · sent {formatDate(r.createdAt)} · answer expected by <span className={cn(overdue && "font-medium text-red-700")}>{formatDate(r.due)}{overdue ? " (overdue)" : ""}</span></span></span>
+        <Badge tone={r.status === "Open" ? (overdue ? "danger" : "warning") : r.status === "Answered" ? "success" : "neutral"} dot>{r.status === "Open" ? "Waiting for answer" : r.status}</Badge>
+      </button>
+      {open && (
+        <div className="mt-3 space-y-3">
+          <ol className="space-y-2 border-s border-line ps-3">{r.thread.map((t, i) => <li key={i} className="text-[13px]"><span className="font-medium">{L.person(t.by)}</span> <span className="text-[11.5px] text-subtle">{formatDate(t.at)}</span><p className="text-fg/90">{t.text}</p></li>)}</ol>
+          <div className="flex flex-wrap items-center gap-2">
+            {r.status !== "Closed" && <><Input className="min-w-60 flex-1" value={text} onChange={(e) => setText(e.target.value)} placeholder={mineSent ? "Add a comment or follow-up question" : "Write your answer"} /><Button size="sm" disabled={!text.trim()} onClick={() => { replyInfoRequest(r.id, text); setText(""); }}>{mineSent ? "Send" : "Answer"}</Button></>}
+            {mineSent && r.status === "Open" && <Button size="sm" variant="secondary" onClick={() => remindInfoRequest(r.id)}><BellRing /> Send reminder</Button>}
+            {mineSent && r.status !== "Closed" && <Button size="sm" variant="ghost" onClick={() => replyInfoRequest(r.id, "", true)}>Close request</Button>}
+            <Button asChild size="sm" variant="ghost"><Link to={r.link}>Open related record</Link></Button>
+          </div>
+        </div>
+      )}
+    </Card>
+  );
+}
+
 export function MyRequests() {
   const d = useData();
   const p = usePersona();
   const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<"leadership" | "ops">("leadership");
   const mine = d.requests.filter((r) => r.requesterId === p.staffId);
+  const sent = d.infoRequests.filter((r) => r.fromId === p.staffId);
+  const received = d.infoRequests.filter((r) => r.toId === p.staffId);
+  const hasLeadership = sent.length > 0 || received.length > 0 || p.role === "exec";
+  const view = hasLeadership ? tab : "ops";
   return (
-    <Workspace area="requests" title="My requests" description="Requests you made, who is responsible and where each one is in its approval route."
+    <Workspace area="requests" title="My requests" description="Requests you have made and where each one stands: questions and investigations you asked people for, and operational requests with their approval route."
       actions={<Button onClick={() => setOpen(true)}><Plus /> New request</Button>}>
-      {mine.length === 0 ? <EmptyState title="You have no requests yet" body="Use “New request”. You can describe what you need in a sentence and AI will fill the form for you to review." action={<Button size="sm" onClick={() => setOpen(true)}><Plus /> New request</Button>} /> : mine.map((r) => <RequestCard key={r.id} r={r} canAct={false} />)}
+      {hasLeadership && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {([["leadership", `Questions & investigations`, sent.filter((r) => r.status === "Open").length + received.filter((r) => r.status === "Open").length], ["ops", "Operational requests", mine.filter((r) => r.status === "In approval").length]] as const).map(([k, label, n]) => (
+            <button key={k} onClick={() => setTab(k)} aria-pressed={view === k} className={cn("inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium", view === k ? "border-brand-300 bg-brand-50 text-brand-700" : "border-line bg-surface text-muted hover:text-fg")}>{label}<span className="tabular text-[12px] opacity-70">{n} open</span></button>
+          ))}
+        </div>
+      )}
+      {view === "leadership" && (
+        <div className="space-y-5">
+          <section className="space-y-2"><h2 className="text-[14px] font-semibold">Sent by you ({sent.length})</h2>
+            {sent.length ? [...sent].sort((a, b) => (a.status === "Open" ? 0 : 1) - (b.status === "Open" ? 0 : 1) || a.due.localeCompare(b.due)).map((r) => <LeadershipRequest key={r.id} r={r} />) : <EmptyState title="You haven’t asked anyone yet" body="Use “Ask …” on a dashboard item, an indicator, a school or a decision. The request is tracked here." />}
+          </section>
+          {received.length > 0 && <section className="space-y-2"><h2 className="text-[14px] font-semibold">Asked of you ({received.length})</h2>{received.map((r) => <LeadershipRequest key={r.id} r={r} />)}</section>}
+        </div>
+      )}
+      {view === "ops" && (mine.length === 0 ? <EmptyState title="You have no operational requests yet" body="Use “New request”. You can describe what you need in a sentence and AI will fill the form for you to review." action={<Button size="sm" onClick={() => setOpen(true)}><Plus /> New request</Button>} /> : mine.map((r) => <RequestCard key={r.id} r={r} canAct={false} />))}
       <Dialog open={open} onOpenChange={setOpen}>{open && <NewRequest onClose={() => setOpen(false)} />}</Dialog>
     </Workspace>
   );

@@ -5,6 +5,7 @@ import { CurriculaList, CurriculumAssessments } from "@/pages/curriculum/Curricu
 import { Publishing, Resources, Reviews } from "@/pages/curriculum/CurriculumPages3";
 import { Backlog, Outcomes, TrainerFeedbackPage } from "@/pages/curriculum/CurriculumPages4";
 import { LessonLibrary, LessonPage } from "@/pages/curriculum/Lessons";
+import Adoption from "@/pages/curriculum/Adoption";
 
 export const curriculumRoutes: RouteObject[] = [
   { path: "curriculum", element: <CurriculumOverview /> },
@@ -17,6 +18,7 @@ export const curriculumRoutes: RouteObject[] = [
   { path: "curriculum/resources", element: <Resources /> },
   { path: "curriculum/reviews", element: <Reviews /> },
   { path: "curriculum/publishing", element: <Publishing /> },
+  { path: "curriculum/adoption", element: <Adoption /> },
   { path: "curriculum/feedback", element: <TrainerFeedbackPage /> },
   { path: "curriculum/outcomes", element: <Outcomes /> },
   { path: "curriculum/backlog", element: <Backlog /> },

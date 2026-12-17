@@ -62,3 +62,7 @@ export function sessionProgress(entries: { status: string }[]) {
   entries.forEach((e) => { c[e.status] = (c[e.status] ?? 0) + 1; });
   return c;
 }
+
+/** Smallest group shown in aggregated views. Smaller groups are hidden so a figure can't point to an individual. */
+export const MIN_GROUP = 5;
+export const tooSmall = (n: number) => n > 0 && n < MIN_GROUP;

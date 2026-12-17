@@ -5,6 +5,7 @@ import { addDays, DEMO_TODAY, uid } from "@/lib/utils";
 import { nowIso, useDemo } from "./demoStore";
 import { toast } from "./uiStore";
 import { checkReadyForCertification } from "./tfActions";
+import { ensureRecords } from "@/lib/assessmentRecords";
 
 const S = () => useDemo.getState();
 const me = (): Persona => getPersona(S().personaId);
@@ -137,6 +138,7 @@ export function simulateActivity(sessionId: string) {
         changes++;
       }
     }
+    ensureRecords(d, sessionId);
   });
   queued.forEach((sub) => S().enqueue({ kind: "assessment", label: "Assessment submission", refId: `${sessionId}::${sub}` }));
 }
@@ -150,6 +152,7 @@ export function retrySubmission(sessionId: string, subjectId: string) {
     e.score = e.score ?? 30 + Math.floor(Math.random() * 60);
     e.submittedAt = nowIso();
     e.status = offline ? "pending_sync" : "submitted";
+    ensureRecords(d, sessionId);
   });
   if (offline) S().enqueue({ kind: "assessment", label: "Assessment resubmission", refId: `${sessionId}::${subjectId}` });
   toast(offline ? { tone: "warning", title: "Queued for sync" } : { tone: "success", title: "Submission recovered" });
@@ -161,6 +164,7 @@ export function syncSession(sessionId: string) {
   let n = 0;
   S().update((d) => {
     d.assessmentSessions.find((x) => x.id === sessionId)?.entries.forEach((e) => { if (e.status === "pending_sync") { e.status = "submitted"; n++; } });
+    ensureRecords(d, sessionId);
   });
   toast({ tone: "success", title: `${n} pending submission${n === 1 ? "" : "s"} synced` });
 }
@@ -180,7 +184,7 @@ export function resolveEntry(sessionId: string, subjectId: string, resolution: "
     const e = d.assessmentSessions.find((x) => x.id === sessionId)?.entries.find((x) => x.subjectId === subjectId);
     if (!e) return;
     e.resolution = resolution;
-    if (resolution === "Paper copy entered") { e.status = "submitted"; e.score = score ?? 50; e.device = "Paper (entered by teacher)"; e.error = undefined; }
+    if (resolution === "Paper copy entered") { e.status = "submitted"; e.score = score ?? 50; e.device = "Paper (entered by teacher)"; e.error = undefined; ensureRecords(d, sessionId); }
   });
 }
 
@@ -251,7 +255,7 @@ export function publishVersion(curId: string, verId: string) {
   if (env === "FB") {
     const targets = S().data.students.filter((s) => s.cohortId === "fbc-2" && (!cur.pathway || s.pathway === cur.pathway));
     if (targets.some((s) => s.id === "fbs-01")) S().notify({ toPersona: "p-student", text: `New course available: ${cur.title}`, link: "/student/learning", tone: "success" });
-    S().notify({ toRole: "fb_pm", text: `${cur.title} ${ver.label} published to the Student Portal (${targets.length} students)`, link: "/learning", tone: "success" });
+    S().notify({ toRole: "fb_pm", text: `${cur.title} ${ver.label} published to the Student Portal (${targets.length} students)`, link: "/learning/courses", tone: "success" });
   } else if (env === "TF") {
     S().notify({ toPersona: "p-tf", text: `Training course updated: ${cur.title} ${ver.label}`, link: "/tf/training", tone: "info" });
   }

@@ -6,7 +6,7 @@ import { Workspace } from "@/components/common/Workspace";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { DataTable } from "@/components/data/DataTable";
 import { SegmentBar, SessionTracker } from "@/components/assessment/SessionTracker";
-import { pupilAttendanceAccess, access } from "@/config/access";
+import { pupilAttendanceAccess, access, individualResults } from "@/config/access";
 import { useData, useLookup, usePersona } from "@/store/hooks";
 import { sessionProgress } from "@/lib/metrics";
 import { sessionContext, subjectNamer } from "@/lib/names";
@@ -46,7 +46,7 @@ function AnnualPupilSummary() {
 }
 
 function visibleSessions(role: string) {
-  if (role === "su_trainer") return (a: string) => a === "tf";
+  if (role === "su_trainer") return (a: string) => a === "tf" || a === "pupils";
   if (role === "fb_trainer" || role === "fb_pm" || role === "fb_po") return (a: string) => a === "fb";
   if (role === "su_po") return (a: string) => a === "pupils";
   return () => true;
@@ -105,12 +105,15 @@ export function TrackerDetail() {
   if (!s) return <Workspace area="assessments" title="Session not found"><p>Unknown session.</p></Workspace>;
   const pupilLevel = pupilAttendanceAccess(persona).level;
   const nameFor = subjectNamer(d, { pupilsAsCodes: s.audience === "pupils" && pupilLevel !== "individual" });
-  const canManage = access(persona, "assessments") !== "view" && access(persona, "assessments") !== "aggregate";
+  const level = access(persona, "assessments");
+  const canManage = level !== "view" && level !== "aggregate";
+  const showScores = individualResults(persona, s.audience);
   return (
     <Workspace area="assessments" hideSubnav title={sessionContext(d, s)} description={`${s.title} · ${formatDate(s.date, { weekday: "long", day: "numeric", month: "long" })} · conducted by ${L.person(s.conductedBy)}`}
       crumbs={[{ label: "Assessments", to: "/assessments" }, { label: "Live tracker", to: "/assessments/tracker" }, { label: sessionContext(d, s) }]}
       meta={s.audience === "pupils" && pupilLevel !== "individual" ? <Badge tone="outline">Pupils shown by roster code</Badge> : undefined}>
-      <SessionTracker sessionId={s.id} nameFor={nameFor} canManage={canManage} />
+      {s.audience === "pupils" && ["su_trainer", "su_pm", "su_po", "me"].includes(persona.role) && <Card className="flex flex-wrap items-center gap-3 p-4 text-[13px]"><span className="flex-1">{persona.role === "su_trainer" ? <>Check student IDs and school names against the attendance sheet in <b>Assessment administration</b>.</> : <>Expected, verified and missing forms for this class are summarised in <b>Assessment administration</b>.</>}</span><Link to={`/assessments/administration?session=${s.id}`} className="font-medium text-brand-700 hover:underline">Open administration →</Link></Card>}
+      <SessionTracker sessionId={s.id} nameFor={nameFor} canManage={canManage} showScores={showScores} aggregateOnly={level === "aggregate"} />
     </Workspace>
   );
 }

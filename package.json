@@ -7,7 +7,10 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b --noEmit",
-    "preview": "vite preview --port 4173"
+    "test": "vite build --config vite.test.config.ts && node --test \".test-dist/*.test.mjs\"",
+    "preview": "vite preview --port 4173",
+    "build:api": "vite build --config vite.server.config.ts",
+    "start:api": "node server-dist/index.mjs"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",

@@ -5,7 +5,8 @@
    ================================================================== */
 
 export type Program = "SU" | "FB";
-export type Surface = "staff" | "student" | "tf" | "partner" | "teacher";
+/** "platform" = the School Upskilling Teaching & Learning Platform (current product direction). */
+export type Surface = "platform" | "staff" | "student" | "tf" | "partner" | "teacher";
 
 export type RoleKey =
   | "exec"
@@ -26,7 +27,10 @@ export type RoleKey =
   | "class_teacher"
   | "client"
   | "host"
-  | "donor";
+  | "donor"
+  | "up_student"
+  | "up_teacher"
+  | "up_sum";
 
 export type DataClass =
   | "standard"
@@ -413,6 +417,8 @@ export interface Module {
   id: string;
   title: string;
   lessons: Lesson[];
+  /** School Upskilling classroom curriculum is organised by grade (Program → Grade → Lessons). */
+  grade?: number;
 }
 
 export type VersionStatus = "draft" | "in_review" | "approved" | "published";
@@ -469,6 +475,8 @@ export interface LMSAssignment {
   due: string;
   points: number;
   rubric: { criterion: string; levels: string[] }[];
+  /** The lesson this assignment belongs to (Pathway → Module → Lesson → Assignment). */
+  lessonTitle?: string;
 }
 
 export interface LMSSubmission {
@@ -542,6 +550,10 @@ export interface AssessmentSession {
   entries: AssessmentEntry[];
   closedAt?: string;
   closedBy?: string;
+  /** Kobo-style administration: pupils present on the attendance sheet on the day (expected to submit). */
+  expectedIds?: string[];
+  /** Pupils absent on the attendance sheet (not expected). */
+  absentIds?: string[];
 }
 
 /** Aggregated pupil pre/post results per class and academic year (annual reporting). */
@@ -638,6 +650,9 @@ export interface OpsRequest {
   assigneeId?: string;
 }
 
+export interface RecordLink { kind: "school" | "project" | "grant" | "program" | "indicator" | "opportunity" | "obligation" | "request"; id: string; label: string }
+export interface HistoryEntry { at: string; by?: string; text: string }
+
 export interface Risk {
   id: string;
   title: string;
@@ -646,7 +661,14 @@ export interface Risk {
   impact: number;
   ownerId: string;
   mitigation: string;
-  status: "Open" | "Mitigating" | "Closed";
+  /** "Closed" is shown to users as "Resolved". */
+  status: "Open" | "Mitigating" | "Escalated" | "Closed";
+  description?: string;
+  category?: "Program delivery" | "Financial" | "Funding" | "Safeguarding" | "Operations" | "People" | "Reputation" | "Data & technology";
+  reviewDate?: string;
+  related?: RecordLink;
+  history?: HistoryEntry[];
+  source?: "Manual" | "AI suggestion";
 }
 
 export interface Decision {
@@ -658,25 +680,141 @@ export interface Decision {
   context: string;
   requestedBy: string;
   due: string;
-  status: "Pending" | "Approved" | "Declined" | "Deferred";
+  status: "Pending" | "Info requested" | "Approved" | "Declined" | "Deferred";
   link?: string;
+  category?: "Budget" | "Funding" | "Program" | "Reporting" | "Operations" | "Strategy";
+  department?: Staff["department"];
+  priority?: "High" | "Medium" | "Low";
+  /** Co-founder responsible for this decision (either co-founder can still decide). */
+  ownerId?: string;
+  background?: string;
+  why?: string;
+  impact?: { amount?: number; currency?: "USD" | "EUR"; text: string };
+  implications?: { option: string; text: string }[];
+  evidence?: { label: string; link: string }[];
+  related?: RecordLink[];
+  rationale?: string;
+  decidedBy?: string;
+  decidedAt?: string;
+  meetingId?: string;
+  history?: HistoryEntry[];
+}
+
+export interface KeyResult {
+  text: string;
+  /** When set, progress always comes from the live indicator. */
+  indicatorId?: string;
+  /** Manually tracked key results (no indicator): current vs target. */
+  current?: number;
+  target?: number;
+  unit?: string;
+  /** @deprecated Kept for compatibility; never displayed when an indicator or current/target exists. */
+  progress: number;
 }
 
 export interface Priority {
   id: string;
   objective: string;
   ownerId: string;
-  keyResults: { text: string; indicatorId?: string; progress: number }[];
+  keyResults: KeyResult[];
+  description?: string;
+  deadline?: string;
+  department?: Staff["department"];
+  contributors?: string[];
+  initiativeIds?: string[];
+  history?: HistoryEntry[];
 }
 
 export interface KBArticle {
   id: string;
   title: string;
-  category: "Policy" | "SOP" | "FAQ" | "Guide";
+  category: "Policy" | "SOP" | "FAQ" | "Guide" | "Strategy" | "Template" | "Meeting record" | "Report" | "Partnership";
   ownerId: string;
   reviewDue: string;
   summary: string;
+  body?: string;
+  status?: "Draft" | "Published";
+  updatedAt?: string;
+  /** Who can read it. AI search follows the same rule. */
+  audience?: "All staff" | "Leadership" | "Fundraising + Leadership";
+  versions?: { version: number; at: string; by: string; note: string }[];
 }
+
+/** A leadership project in the organization portfolio (overview only; delivery is managed in each workspace). */
+export interface OrgProject {
+  id: string;
+  name: string;
+  purpose: string;
+  program: Program | "Org";
+  department: Staff["department"];
+  ownerId: string;
+  start: string;
+  end: string;
+  milestones: { title: string; due: string; status: "Done" | "In progress" | "Not started" | "Late"; decisionId?: string; obligationId?: string }[];
+  /** Future Builders projects whose live milestones roll up into this portfolio item. */
+  fbProjectIds?: string[];
+  dependencies: string[];
+  riskIds: string[];
+  grantIds: string[];
+  indicatorIds: string[];
+  link?: string;
+  /** Set when the delivery team flags a problem. */
+  health?: "On track" | "At risk" | "Delayed" | "Completed";
+  update?: string;
+}
+
+/** Organizational reports (board, management, donor, impact). */
+export interface ExecReport {
+  id: string;
+  title: string;
+  type: "Monthly management report" | "Quarterly program report" | "Annual impact report" | "Board report" | "Donor report" | "Partnership update";
+  period: string;
+  audience: string;
+  status: "Draft" | "Under review" | "Approved" | "Published" | "Archived";
+  ownerId: string;
+  reviewerId?: string;
+  updatedAt: string;
+  createdWith: "AI" | "Manual";
+  sections: { heading: string; body: string }[];
+  indicatorIds: string[];
+  missing?: string[];
+  basedOn?: string[];
+  obligationId?: string;
+  history: HistoryEntry[];
+}
+
+/** A request for information, clarification or investigation sent by a leader to a responsible person. */
+export interface InfoRequest {
+  id: string;
+  kind: "Investigation" | "Clarification" | "Missing evidence" | "Indicator update" | "Information" | "Co-founder input";
+  topic: string;
+  question: string;
+  fromId: string;
+  toId: string;
+  createdAt: string;
+  due: string;
+  status: "Open" | "Answered" | "Closed";
+  link: string;
+  related?: RecordLink;
+  thread: HistoryEntry[];
+}
+
+/** Level 4 governance: what each agent may do. Edited by leadership, enforced (in production) server-side. */
+export interface AgentPolicy {
+  id: string;
+  name: string;
+  purpose: string;
+  workspace: string;
+  level: 1 | 2 | 3 | 4;
+  data: string[];
+  modules: string[];
+  canDo: string[];
+  needsApproval: string[];
+  prohibited: string[];
+  paused: boolean;
+}
+
+export interface DashboardWidget { id: string; size: "s" | "m" | "l" }
 
 /* ---------------- Work, Inbox, Notifications ---------------- */
 
@@ -698,6 +836,7 @@ export interface InboxItem {
   status: "open" | "done";
   source: string;
   priority?: "high" | "normal";
+  read?: boolean;
 }
 
 export interface Notification {
@@ -724,7 +863,16 @@ export interface ActivityEvent {
 
 export interface Asset { id: string; tag: string; type: "Laptop" | "Tablet" | "Projector" | "Router" | "Phone"; model: string; status: "Available" | "On loan" | "In repair" | "Retired"; holder?: string; location: string; dueBack?: string }
 export interface LeaveEntry { id: string; staffId: string; type: "Annual" | "Sick" | "Training" | "Unpaid"; from: string; to: string; status: "Approved" | "Pending" }
-export interface Meeting { id: string; title: string; date: string; attendees: string[]; agenda: { item: string; source: string }[]; decisions: string[]; followUps: { text: string; ownerId: string; done: boolean }[]; status: "Upcoming" | "Held" }
+export interface MeetingFollowUp { id?: string; text: string; ownerId: string; done: boolean; due?: string; inboxId?: string }
+export interface Meeting {
+  id: string; title: string; date: string; attendees: string[];
+  agenda: { item: string; source: string; link?: string; minutes?: number }[];
+  decisions: string[]; followUps: MeetingFollowUp[]; status: "Upcoming" | "Held";
+  kind?: "Leadership" | "Management" | "Board" | "Partner" | "Program review";
+  start?: string; end?: string; location?: string; online?: boolean;
+  purpose?: string; notes?: string; agendaBy?: "AI" | "Manual";
+  decisionIds?: string[]; documents?: string[]; createdBy?: string;
+}
 export interface EvidenceItem { id: string; title: string; kind: "Story" | "Photo" | "Quote" | "Document"; program: Program; indicatorIds: string[]; consent: "Consented" | "Pending" | "Not required"; addedBy: string; date: string; excerpt: string }
 export interface Resource { id: string; title: string; kind: "Video" | "Slides" | "Document" | "Dataset" | "Starter code"; collection: Program; objectiveIds: string[]; updatedAt: string }
 export interface TrainerFeedback { id: string; curriculumId: string; lessonTitle: string; trainerId: string; source?: "Trainer" | "Teacher" | "Teaching Fellow"; rating: number; theme: "Timing" | "Difficulty" | "Materials" | "Engagement"; comment: string; date: string }
@@ -779,7 +927,78 @@ export interface LessonInsight {
 /** Optional AI-generated interactive activity attached to a lesson (proposed capability, simulated). */
 export interface InteractiveActivity { curriculumId: string; lessonTitle: string; format: string; status: "draft" | "published"; updatedAt: string }
 
+/* ---------------- LMS foundation (proposed, simulated) ---------------- */
+
+/** Which school or cohort teaches which curriculum version, and any approved local adaptation. */
+export interface CurriculumAdoption {
+  id: string;
+  curriculumId: string;
+  versionId: string;
+  target: { kind: "school" | "cohort"; id: string };
+  since: string;
+  adaptations: { id: string; lessonTitle: string; change: string; reason: string; status: "Requested" | "Approved" | "Declined"; requestedBy: string; decidedBy?: string }[];
+}
+
+/** Class-level record that a lesson was delivered, with the teacher's implementation feedback. Never pupil-level. */
+export interface LessonDelivery {
+  id: string;
+  classId: string;
+  curriculumId: string;
+  versionId: string;
+  lessonTitle: string;
+  date: string;
+  teacherId: string;
+  status: "Taught" | "Partly taught";
+  engagement?: "Most pupils" | "About half" | "Few pupils";
+  rating?: number;
+  worked?: string;
+  difficulty?: string;
+  minutesNeeded?: number;
+}
+
+/** One submitted form record from the (simulated) Kobo export. Identity fields are separate from answers. */
+export interface AssessmentRecord {
+  id: string;
+  sessionId: string;
+  enteredId: string;
+  enteredSchool: string;
+  receivedAt: string;
+  device: string;
+  check: "verified" | "unknown_id" | "school_mismatch" | "duplicate" | "discarded";
+  pupilId?: string;
+  fixedBy?: string;
+  /** Answer data. Only roles that analyse results see it, and only aggregated. */
+  correct: number;
+  total: number;
+}
+
+/** A learner's attempt at an interactive lesson (Future Builders). */
+export interface LessonAttempt {
+  learnerId: string;
+  lessonKey: string;
+  startedAt: string;
+  completedAt?: string;
+  exploredSteps: number;
+  orderCorrectFirstTry?: boolean;
+  orderTries: number;
+  answers: Record<string, { correct: boolean; tries: number }>;
+  hintsUsed: number;
+  /** Where the learner stopped, so the lesson can resume (section index, explored scenarios, current order, question). */
+  section?: number;
+  scenarios?: string[];
+  orderIds?: string[];
+  questionIndex?: number;
+}
+
 export interface DemoData {
+  adoptions: CurriculumAdoption[];
+  deliveries: LessonDelivery[];
+  assessmentRecords: AssessmentRecord[];
+  lessonAttempts: LessonAttempt[];
+  reports: ExecReport[];
+  orgProjects: OrgProject[];
+  infoRequests: InfoRequest[];
+  agentPolicies: AgentPolicy[];
   interactives: InteractiveActivity[];
   events: CalendarEvent[];
   lessonInsights: LessonInsight[];

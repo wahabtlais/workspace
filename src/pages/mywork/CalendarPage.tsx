@@ -111,11 +111,13 @@ export function Calendar() {
   const [scope, setScope] = useState<"mine" | "team" | "org">(p.role === "exec" ? "org" : "mine");
   const [types, setTypes] = useState<EventType[]>(EVENT_TYPES);
   const [open, setOpen] = useState<CalItem>();
+  const [q, setQ] = useState("");
   const [edit, setEdit] = useState<Draft>();
   const me = d.staff.find((s) => s.id === p.staffId);
   const all = useMemo(() => calendarItems(d), [d]);
   const team = d.staff.filter((s) => s.department === me?.department).map((s) => s.id);
-  const items = all.filter((i) => types.includes(i.type) && (scope === "org" || (scope === "mine" ? i.participantIds.includes(p.staffId ?? "") : i.participantIds.some((x) => team.includes(x)))));
+  const term = q.trim().toLowerCase();
+  const items = all.filter((i) => types.includes(i.type) && (!term || `${i.title} ${i.location ?? ""} ${i.source}`.toLowerCase().includes(term)) && (scope === "org" || (scope === "mine" ? i.participantIds.includes(p.staffId ?? "") : i.participantIds.some((x) => team.includes(x)))));
   const on = (day: string) => items.filter((i) => i.date === day);
 
   const monthStart = cursor.slice(0, 8) + "01";
@@ -135,6 +137,7 @@ export function Calendar() {
         <Segmented value={scope} onChange={setScope} options={[{ value: "mine", label: "Mine" }, { value: "team", label: "My team" }, { value: "org", label: "Organization" }]} />
         <Segmented value={view} onChange={setView} options={[{ value: "month", label: "Month" }, { value: "week", label: "Week" }, { value: "day", label: "Day" }]} />
       </div>
+      <div className="flex flex-wrap items-center gap-2"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search events" aria-label="Search events" className="h-8 w-56 rounded-lg border border-line-strong bg-surface px-3 text-[13px] focus:border-brand-400 focus:outline-none" />{term && <span className="text-[12.5px] text-muted">{items.length} matching event{items.length === 1 ? "" : "s"}</span>}<button onClick={() => setTypes(types.length === EVENT_TYPES.length ? [] : EVENT_TYPES)} className="text-[12.5px] text-brand-700 hover:underline">{types.length === EVENT_TYPES.length ? "Hide all types" : "Show all types"}</button></div>
       <div className="flex flex-wrap gap-1.5">{EVENT_TYPES.map((t) => <button key={t} onClick={() => setTypes((x) => (x.includes(t) ? x.filter((y) => y !== t) : [...x, t]))} className={cn("rounded-full border px-2.5 py-0.5 text-[12px]", types.includes(t) ? TYPE_STYLE[t] : "border-line text-subtle line-through")}>{t}</button>)}</div>
 
       {view === "month" && (
