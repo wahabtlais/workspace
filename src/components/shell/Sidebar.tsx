@@ -1,6 +1,6 @@
 import { Link, NavLink, useLocation } from "react-router";
 import { ChevronDown } from "lucide-react";
-import { STAFF_NAV, findNav, type NavItem } from "@/config/navigation";
+import { findNav, visibleNav, type NavItem } from "@/config/navigation";
 import { access, ACCESS_LABEL } from "@/config/access";
 import { useOpenInboxCount, usePersona } from "@/store/hooks";
 import { useUI } from "@/store/uiStore";
@@ -9,9 +9,10 @@ import { cn } from "@/lib/utils";
 
 function Item({ item, active, inboxCount, accessLabel }: { item: NavItem; active: boolean; inboxCount: number; accessLabel?: string }) {
   const { pathname } = useLocation();
+  const persona = usePersona();
   const close = () => useUI.getState().setMobileNav(false);
   const showChildren = active && item.children && item.children.length > 1;
-  const activeChild = findNav(pathname)?.child?.path;
+  const activeChild = findNav(pathname, persona)?.child?.path;
   return (
     <li>
       <Link to={item.path} onClick={close} aria-current={active ? "page" : undefined}
@@ -41,27 +42,23 @@ function Item({ item, active, inboxCount, accessLabel }: { item: NavItem; active
 export function SidebarContent() {
   const persona = usePersona();
   const { pathname } = useLocation();
-  const current = findNav(pathname)?.item.path;
+  const current = findNav(pathname, persona)?.item.path;
   const inboxCount = useOpenInboxCount();
   return (
     <div className="flex h-full flex-col bg-ink-900">
       <div className="flex h-14 items-center px-4"><Brand sub="Staff Workspace" /></div>
       <nav className="flex-1 overflow-y-auto px-2.5 pb-4 scrollbar-dark" aria-label="Main">
-        {STAFF_NAV.map((g) => {
-          const items = g.items.filter((i) => access(persona, i.area) !== "none");
-          if (!items.length) return null;
-          return (
-            <div key={g.label} className="mt-4 first:mt-1">
-              <p className="px-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-white/35">{g.label}</p>
-              <ul className="space-y-px">
-                {items.map((i) => {
-                  const lvl = access(persona, i.area);
-                  return <Item key={i.path} item={i} active={current === i.path} inboxCount={inboxCount} accessLabel={lvl === "aggregate" || lvl === "view" || lvl === "scoped" ? ACCESS_LABEL[lvl] : undefined} />;
-                })}
-              </ul>
-            </div>
-          );
-        })}
+        {visibleNav(persona).map((g) => (
+          <div key={g.label || "top"} className="mt-4 first:mt-1">
+            {g.label && <p className="px-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-white/35">{g.label}</p>}
+            <ul className="space-y-px">
+              {g.items.map((i) => {
+                const lvl = access(persona, i.area);
+                return <Item key={i.path} item={i} active={current === i.path} inboxCount={inboxCount} accessLabel={lvl === "aggregate" || lvl === "view" || lvl === "scoped" ? ACCESS_LABEL[lvl] : undefined} />;
+              })}
+            </ul>
+          </div>
+        ))}
       </nav>
       <div className="border-t border-white/10 px-4 py-3 text-[11px] leading-snug text-white/40">
         Menu shows only what {persona.name.split(" ")[0]}’s role allows.

@@ -59,7 +59,9 @@ export function ClassDetail() {
   const comp = registerCompletion(regs);
   return (
     <Workspace area="su" hideSubnav title={`Grade ${c.grade}-${c.section}`} description={`${school.name} · ${c.subject}`}
-      crumbs={[{ label: "School Upskilling", to: "/school-upskilling" }, { label: "Classes & rosters", to: "/school-upskilling/classes" }, { label: `${school.name.split(" ")[0]} ${c.grade}-${c.section}` }]}>
+      crumbs={persona.role === "exec"
+        ? [{ label: "School Upskilling", to: "/school-upskilling" }, { label: "Schools", to: "/school-upskilling/schools" }, { label: school.name, to: `/school-upskilling/schools/${school.id}?tab=classes` }, { label: `Grade ${c.grade}-${c.section}` }]
+        : [{ label: "School Upskilling", to: "/school-upskilling" }, { label: "Classes & rosters", to: "/school-upskilling/classes" }, { label: `${school.name.split(" ")[0]} ${c.grade}-${c.section}` }]}>
       <Card><CardBody className="pt-5"><KeyValue cols={4} items={[["Class teacher", L.person(c.teacherId)], ["Teacher type", c.teacherType === "tf" ? "Teaching Fellow" : "School-employed teacher"], ["Timetable", `${c.days.map((x) => DAYS[x]).join(" & ")} · ${c.period}`], ["Pupils", c.pupilIds.length]]} /></CardBody></Card>
       <ClassLearningProfile cls={c} />
       {acc.level === "none" ? (

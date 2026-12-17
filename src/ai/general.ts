@@ -16,7 +16,7 @@ export function saveDoc(title: string, type: DocumentRec["type"], context: strin
 
 function currentStaffId() {
   const id = useDemo.getState().personaId;
-  const map: Record<string, string> = { "p-exec": "s-rana", "p-su-pm": "s-maya", "p-su-po": "s-omar", "p-su-trainer": "s-jad", "p-fb-pm": "s-tarek", "p-fb-po": "s-hala", "p-fb-trainer": "s-sami", "p-curriculum": "s-yasmin", "p-ops": "s-ziad", "p-fundraising": "s-joelle", "p-me": "s-mira", "p-admin": "s-elie", "p-safeguarding": "s-nadine" };
+  const map: Record<string, string> = { "p-exec": "s-rana", "p-exec-2": "s-karim", "p-su-pm": "s-maya", "p-su-po": "s-omar", "p-su-trainer": "s-jad", "p-fb-pm": "s-tarek", "p-fb-po": "s-hala", "p-fb-trainer": "s-sami", "p-curriculum": "s-yasmin", "p-ops": "s-ziad", "p-fundraising": "s-joelle", "p-me": "s-mira", "p-admin": "s-elie", "p-safeguarding": "s-nadine" };
   return map[id] ?? "s-rana";
 }
 
@@ -59,7 +59,7 @@ function surveyAnalysis(): AIResponse {
       { kind: "text", text: "Teachers rate the lesson materials highly (4.4 / 5), but two practical problems come up again and again: not enough hands-on time and tablets that are not charged at the start of lessons." },
       { kind: "chart", title: "How often each theme appears (responses)", data: SURVEY_THEMES.map((t) => ({ label: t.theme, value: t.count, flag: t.rating < 3 })), note: "Highlighted themes have an average rating below 3 / 5." },
       { kind: "table", title: "Themes", head: ["Theme", "Responses", "Average rating"], rows: SURVEY_THEMES.map((t) => [t.theme, t.count, t.rating]) },
-      { kind: "bullets", title: "Suggested next steps", items: ["Add 10 minutes of guided practice to Unit 2 lessons (curriculum team)", "Share a 'charge the night before' routine with schools (Project Officers)", "Translate the three most-used worksheets into Arabic"] },
+      { kind: "bullets", title: "Suggested next steps", items: ["Add 10 minutes of guided practice to Grade 6 lessons (curriculum team)", "Share a 'charge the night before' routine with schools (Project Officers)", "Translate the three most-used worksheets into Arabic"] },
     ],
     sources: [{ label: "Teacher-feedback-survey-Term-1.csv", why: "The file you attached" }, { label: "Curriculum: trainer feedback", why: "To check whether trainers report the same themes", link: "/curriculum/feedback" }],
     reasoning: "I grouped similar comments, counted how many responses mention each theme, and averaged the ratings given alongside them.",

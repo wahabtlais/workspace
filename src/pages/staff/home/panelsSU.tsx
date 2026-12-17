@@ -11,6 +11,7 @@ import { useDemo } from "@/store/demoStore";
 import { attendanceRate, attendeeRate, registerCompletion, TF_ATTENDANCE_THRESHOLD } from "@/lib/metrics";
 import { DEMO_TODAY, formatDate, pct } from "@/lib/utils";
 import { MiniTable } from "./widgets";
+import { TrainerSchoolsBlock } from "./panelsLMS";
 import { useLiveIndicators } from "@/lib/indicators";
 
 export function ExecPanel() {
@@ -151,6 +152,9 @@ export function SuTrainerPanel() {
   const submitted = live?.entries.filter((e) => e.status === "submitted").length ?? 0;
   return (
     <>
+      <h2 className="text-[15px] font-semibold">Supporting teachers in your schools</h2>
+      <TrainerSchoolsBlock />
+      <h2 className="text-[15px] font-semibold">Teaching Fellow training</h2>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatTile label="Next session" value={next ? (next.date === DEMO_TODAY ? "Today" : formatDate(next.date)) : "—"} sub={next?.title} icon={<CalendarCheck />} to="/school-upskilling/training" />
         <StatTile label="Cohort attendance" value={`${attendanceRate(tfRegs)}%`} target={`${TF_ATTENDANCE_THRESHOLD}%`} progress={attendanceRate(tfRegs)} icon={<Users />} />

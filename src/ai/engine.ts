@@ -3,6 +3,7 @@ import { uid } from "@/lib/utils";
 import { nowIso, useDemo } from "@/store/demoStore";
 import { contextualResponse } from "./contextual";
 import { generalResponse } from "./general";
+import { learningResponse } from "./learning";
 import { runScript } from "./scripts";
 import type { AIResponse, Attachment, Block } from "./types";
 
@@ -77,7 +78,7 @@ function generic(prompt: string, persona: Persona): AIResponse {
 export function respond(prompt: string, persona: Persona, d: DemoData, opts: { context?: string; files?: Attachment[] } = {}): AIResponse {
   const p = prompt.toLowerCase();
   const files = opts.files ?? [];
-  return governance(p, persona) ?? generalResponse(p, persona, d, files) ?? contextualResponse(p, persona, d, opts.context) ?? fromScript(prompt, persona, d, opts.context);
+  return governance(p, persona) ?? learningResponse(p, persona, d, opts.context) ?? generalResponse(p, persona, d, files) ?? contextualResponse(p, persona, d, opts.context) ?? fromScript(prompt, persona, d, opts.context);
 }
 
 /** Every AI answer and confirmed action is written to the audit log (Admin › Audit log, AI & your data). */

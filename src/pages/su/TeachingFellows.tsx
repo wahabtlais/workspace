@@ -1,5 +1,5 @@
 import { Link, useNavigate, useParams } from "react-router";
-import type { TFStage } from "@/data/types";
+import type { TeachingFellow, TFStage } from "@/data/types";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/misc";
@@ -10,7 +10,9 @@ import { Board } from "@/components/data/Board";
 import { DataTable } from "@/components/data/DataTable";
 import { useDemo } from "@/store/demoStore";
 import { toast } from "@/store/uiStore";
-import { useData, useLookup } from "@/store/hooks";
+import { useData, useLookup, usePersona } from "@/store/hooks";
+import { TFOversight, tfReadiness } from "./TFOversight";
+import { certificationCriteria } from "@/lib/certification";
 import { formatDate } from "@/lib/utils";
 import TFProfile from "./TFProfile";
 import { Certification, Deployment, Training } from "./TFTabs";
@@ -21,18 +23,20 @@ const TABS = ["recruitment", "onboarding", "training", "certification", "deploym
 export default function TeachingFellows() {
   const { sub } = useParams();
   const navigate = useNavigate();
-  if (sub?.startsWith("tf-")) return <TFProfile id={sub} />;
-  const tab = (TABS as readonly string[]).includes(sub ?? "") ? sub! : "recruitment";
+  // Individual training records are learner-PII: without that grant, staff get the leadership oversight view.
+  const detail = usePersona().grants.includes("learner-PII");
+  if (sub?.startsWith("tf-")) return detail ? <TFProfile id={sub} /> : <TFOversight id={sub} />;
+  const tab = (TABS as readonly string[]).includes(sub ?? "") ? sub! : detail ? "recruitment" : "directory";
   return (
-    <Workspace area="su" title="Teaching Fellows" description="Recruitment → onboarding → training → certification → deployment → ongoing support, in one place.">
+    <Workspace area="su" title="Teaching Fellows" description={detail ? "Recruitment → onboarding → training → certification → deployment → ongoing support, in one place." : "Every Teaching Fellow, where they are assigned and how close they are to certification. Individual assessment scores and personal details stay with the program team."}>
       <Tabs value={tab} onValueChange={(v) => navigate(`/school-upskilling/teaching-fellows/${v}`)}>
         <TabsList>{TABS.map((t) => <TabsTrigger key={t} value={t}>{t[0].toUpperCase() + t.slice(1)}</TabsTrigger>)}</TabsList>
-        <TabsContent value="recruitment" className="mt-4"><Recruitment /></TabsContent>
-        <TabsContent value="onboarding" className="mt-4"><Onboarding /></TabsContent>
-        <TabsContent value="training" className="mt-4"><Training /></TabsContent>
-        <TabsContent value="certification" className="mt-4"><Certification /></TabsContent>
+        <TabsContent value="recruitment" className="mt-4">{detail ? <Recruitment /> : <RecruitmentSummary />}</TabsContent>
+        <TabsContent value="onboarding" className="mt-4">{detail ? <Onboarding /> : <OnboardingSummary />}</TabsContent>
+        <TabsContent value="training" className="mt-4"><Training detail={detail} /></TabsContent>
+        <TabsContent value="certification" className="mt-4"><Certification detail={detail} /></TabsContent>
         <TabsContent value="deployment" className="mt-4"><Deployment /></TabsContent>
-        <TabsContent value="directory" className="mt-4"><Directory /></TabsContent>
+        <TabsContent value="directory" className="mt-4"><Directory detail={detail} /></TabsContent>
       </Tabs>
     </Workspace>
   );
@@ -89,18 +93,42 @@ function Onboarding() {
   );
 }
 
-function Directory() {
+function RecruitmentSummary() {
+  const d = useData();
+  const items = d.tfs.filter((t) => REC.includes(t.stage));
+  return (
+    <Card><CardHeader title="Recruitment for the next cohort" subtitle="Candidates at each stage (counts only; applications stay with the program team)" /><CardBody>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">{REC.map((st) => <div key={st} className="rounded-lg bg-canvas p-3 text-center"><p className="text-[20px] font-semibold tabular">{items.filter((t) => t.stage === st).length}</p><p className="text-[12px] text-muted">{st}</p></div>)}</div>
+    </CardBody></Card>
+  );
+}
+
+function OnboardingSummary() {
+  const d = useData();
+  const steps = d.onboarding.flatMap((o) => o.steps);
+  return (
+    <Card><CardHeader title="Onboarding" subtitle="Progress across everyone currently onboarding (personnel details stay with Operations & HR)" /><CardBody>
+      <p className="text-[14px]"><span className="text-[22px] font-semibold tabular">{d.onboarding.length}</span> people onboarding · {steps.filter((s) => s.done).length} of {steps.length} steps done</p>
+      <Progress value={steps.length ? (steps.filter((s) => s.done).length / steps.length) * 100 : 0} className="mt-2" />
+    </CardBody></Card>
+  );
+}
+
+function Directory({ detail }: { detail: boolean }) {
   const d = useData();
   const L = useLookup();
   return (
-    <DataTable rows={d.tfs} search={(t) => `${t.name} ${t.background}`} rowLink={(t) => `/school-upskilling/teaching-fellows/${t.id}`}
+    <DataTable rows={detail ? d.tfs : d.tfs.filter((t) => !REC.includes(t.stage))} search={(t) => `${t.name} ${detail ? t.background : ""}`} rowLink={(t) => `/school-upskilling/teaching-fellows/${t.id}`}
       filters={[{ key: "stage", label: "Stage", options: ["Applied", "Screening", "Interview", "Offer", "Onboarding", "In training", "Certified", "Deployed", "Alumni"], get: (t) => t.stage }, { key: "c", label: "Cohort", options: d.tfCohorts.map((c) => c.name), get: (t) => d.tfCohorts.find((c) => c.id === t.cohortId)!.name }]}
       columns={[
         { key: "n", header: "Name", sort: (t) => t.name, cell: (t) => <span className="font-medium">{t.name}</span> },
         { key: "s", header: "Stage", sort: (t) => t.stage, cell: (t) => <StatusBadge status={t.stage} /> },
         { key: "c", header: "Cohort", cell: (t) => <span className="text-muted">{d.tfCohorts.find((c) => c.id === t.cohortId)?.name}</span>, hideOnMobile: true },
-        { key: "b", header: "Background", cell: (t) => <span className="text-muted">{t.background}</span>, hideOnMobile: true },
-        { key: "sch", header: "School", cell: (t) => (t.schoolId ? L.schools.get(t.schoolId)?.name : "—") },
+        ...(detail ? [{ key: "b", header: "Background", cell: (t: TeachingFellow) => <span className="text-muted">{t.background}</span>, hideOnMobile: true }] : [
+          { key: "cert", header: "Certification", cell: (t: TeachingFellow) => (t.certifiedAt ? <span>Certified {formatDate(t.certifiedAt, { month: "short", year: "numeric" })}</span> : <span className="text-muted">Not yet</span>) },
+          { key: "r", header: "Readiness", cell: (t: TeachingFellow) => { const r = tfReadiness(t.stage, certificationCriteria(d, t)); return <Badge tone={r.tone}>{r.label}</Badge>; } },
+        ]),
+        { key: "sch", header: "School", cell: (t) => (t.schoolId ? <Link to={`/school-upskilling/schools/${t.schoolId}?tab=tfs`} className="hover:underline">{L.schools.get(t.schoolId)?.name}</Link> : "—") },
       ]} />
   );
 }

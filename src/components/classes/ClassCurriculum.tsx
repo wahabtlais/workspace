@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router";
 import { BookOpen, FileText } from "lucide-react";
 import type { Lesson } from "@/data/types";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -8,19 +9,19 @@ import { useData } from "@/store/hooks";
 import { planFor } from "@/store/curriculumLoop";
 
 /** The classroom curriculum assigned to a teacher's grades (published version only). */
-export function ClassCurriculum({ grades, lang = "en" }: { grades: number[]; lang?: "en" | "ar" }) {
+export function ClassCurriculum({ grades, lang = "en", lessonsPath }: { grades: number[]; lang?: "en" | "ar"; lessonsPath?: string }) {
   const d = useData();
   const [open, setOpen] = useState<Lesson>();
   const ar = lang === "ar";
   const cur = d.curricula.find((c) => c.id === "cur-cls");
   const live = cur ? [...cur.versions].reverse().find((v) => v.status === "published") : undefined;
   if (!cur || !live) return null;
-  const units = live.modules.filter((m) => grades.some((g) => (g <= 6 ? !m.title.includes("7–8") : m.title.includes("7–8"))));
+  const units = live.modules.filter((m) => m.grade !== undefined && grades.includes(m.grade));
   const updated = d.lessonInsights.filter((i) => i.status === "Published").map((i) => i.lessonTitle);
   const plan = open ? planFor(open, d.objectives) : undefined;
   return (
     <Card>
-      <CardHeader icon={<BookOpen />} title={ar ? "دروس صفوفي" : "Lessons for my classes"} subtitle={`${cur.title} ${live.label} · ${ar ? "منشور" : "published"}`} />
+      <CardHeader icon={<BookOpen />} title={ar ? "دروس صفوفي" : "Lessons for my classes"} subtitle={`${cur.title} ${live.label} · ${ar ? "منشور" : "published"}`} action={lessonsPath ? <Link to={lessonsPath} className="text-[13px] font-medium text-su hover:underline">{ar ? "افتح دروسي" : "Prepare and record lessons"}</Link> : undefined} />
       <CardBody className="space-y-3">
         {units.map((u) => (
           <div key={u.id}>

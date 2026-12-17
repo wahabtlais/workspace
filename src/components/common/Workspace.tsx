@@ -14,7 +14,7 @@ export function Workspace({ area, title, description, actions, aiActions, crumbs
 }) {
   const { pathname } = useLocation();
   const persona = usePersona();
-  const nav = findNav(pathname);
+  const nav = findNav(pathname, persona);
   const level = access(persona, area);
   const baseCrumbs: Crumb[] = nav ? [{ label: nav.item.label, to: nav.item.path }, ...(nav.child && nav.child.path !== nav.item.path ? [{ label: nav.child.label, to: nav.child.path }] : [])] : [];
   return (

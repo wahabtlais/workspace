@@ -19,7 +19,7 @@ const EVERYONE: Partial<Record<Area, AccessLevel>> = {
 };
 
 const MATRIX: Partial<Record<RoleKey, Partial<Record<Area, AccessLevel>>>> = {
-  exec: { executive: "full", su: "view", fb: "view", curriculum: "view", learning: "aggregate", assessments: "view", results: "full", fundraising: "full", operations: "view", knowledge: "full", admin: "view" },
+  exec: { executive: "full", su: "view", fb: "view", curriculum: "view", learning: "aggregate", assessments: "aggregate", results: "full", fundraising: "full", operations: "view", knowledge: "full", admin: "view" },
   su_pm: { su: "full", curriculum: "view", learning: "full", assessments: "full", executive: "scoped", results: "view", fundraising: "scoped", operations: "scoped" },
   su_po: { su: "scoped", curriculum: "view", learning: "view", assessments: "scoped", field: "full", results: "view" },
   su_trainer: { field: "full", su: "scoped", curriculum: "scoped", learning: "scoped", assessments: "scoped" },
@@ -81,4 +81,23 @@ export function pupilAttendanceAccess(persona: Persona): PupilAccess {
     default:
       return { level: "none", reason: "Access to a school’s general information never grants access to pupil data. This needs the separate pupil-data grant." };
   }
+}
+
+/**
+ * Individual assessment results (who scored what). Separate from submission tracking:
+ * a Teacher Trainer verifies identity fields and completion but never sees whether answers were right.
+ * Co-founders, Fundraising and Operations see aggregated results only.
+ */
+export function individualResults(persona: Persona, audience: "pupils" | "tf" | "fb"): boolean {
+  if (audience === "pupils") return ["su_pm", "su_po", "me", "class_teacher", "tf"].includes(persona.role);
+  if (audience === "tf") return persona.grants.includes("learner-PII") && ["su_pm", "su_po", "su_trainer"].includes(persona.role);
+  return persona.grants.includes("learner-PII") && ["fb_pm", "fb_po", "fb_trainer"].includes(persona.role);
+}
+
+/** Who may read a knowledge document. Drafts are for editors only; audience limits apply. AI search uses the same rule. */
+export function canReadDoc(a: { status?: string; audience?: string }, p: Persona) {
+  if (a.status === "Draft" && access(p, "knowledge") !== "full") return false;
+  if (a.audience === "Leadership") return p.role === "exec";
+  if (a.audience === "Fundraising + Leadership") return p.role === "exec" || p.role === "fundraising";
+  return true;
 }

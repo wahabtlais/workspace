@@ -1,5 +1,6 @@
 import type { DemoData, Persona } from "@/data/types";
 import { attendanceRate, attendeeRate, sessionProgress } from "@/lib/metrics";
+import { rankDecisions } from "@/lib/exec";
 import { liveValues } from "@/lib/indicators";
 import { addDays, DEMO_TODAY, formatDate } from "@/lib/utils";
 import { useDemo } from "@/store/demoStore";
@@ -307,7 +308,8 @@ export function contextualResponse(p: string, persona: Persona, d: DemoData, con
 
 export function executiveBriefing(d: DemoData): AIResponse {
   const v = liveValues(d);
-  const pending = d.decisions.filter((x) => x.status === "Pending");
+  // Most urgent first: earliest due date, then priority (shared with every executive screen).
+  const pending = rankDecisions(d.decisions);
   const off = d.indicators.filter((i) => (v[i.id] ?? i.series[i.series.length - 1]?.value ?? 0) < i.target * 0.9);
   const due = d.obligations.filter((o) => o.status !== "Submitted" && o.due <= addDays(DEMO_TODAY, 30));
   const link = observationGainLink(d);

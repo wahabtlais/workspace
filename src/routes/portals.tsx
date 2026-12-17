@@ -1,7 +1,8 @@
 import type { RouteObject } from "react-router";
 import { MyClassDetail, MyClasses, TakeRegister } from "@/pages/portals/teacher/TeacherClasses";
 import { ClassAssessments } from "@/pages/portals/teacher/TeacherAssessments";
-import { MyAssignments, MyLearning } from "@/pages/portals/student/StudentLearning";
+import { TeacherCurriculum, TeacherLesson } from "@/pages/portals/teacher/TeacherCurriculum";
+import { MyAssignments, MyLearning, StudentLesson } from "@/pages/portals/student/StudentLearning";
 import { Career, Portfolio, TeamProject } from "@/pages/portals/student/StudentMore";
 import { Assistant, Privacy, StudentAnnouncements } from "@/pages/portals/student/StudentMore2";
 import { MyTraining, MyTrainingAttendance, TFAssessments } from "@/pages/portals/tf/TFPages";
@@ -14,6 +15,8 @@ export const teacherRoutes: RouteObject[] = [
   { path: "classes", element: <MyClasses base="/teacher" /> },
   { path: "classes/:id", element: <MyClassDetail base="/teacher" /> },
   { path: "classes/:id/register", element: <TakeRegister base="/teacher" /> },
+  { path: "lessons", element: <TeacherCurriculum base="/teacher" /> },
+  { path: "lessons/:key", element: <TeacherLesson base="/teacher" /> },
   { path: "assessments", element: <ClassAssessments base="/teacher" /> },
   { path: "help", element: <TeacherHelp /> },
 ];
@@ -25,6 +28,8 @@ export const tfRoutes: RouteObject[] = [
   { path: "certificate", element: <Certificate /> },
   { path: "deployment", element: <Deployment /> },
   { path: "classes", element: <MyClasses base="/tf" /> },
+  { path: "lessons", element: <TeacherCurriculum base="/tf" /> },
+  { path: "lessons/:key", element: <TeacherLesson base="/tf" /> },
   { path: "classes/:id", element: <MyClassDetail base="/tf" /> },
   { path: "classes/:id/register", element: <TakeRegister base="/tf" /> },
   { path: "coaching", element: <Coaching /> },
@@ -33,6 +38,7 @@ export const tfRoutes: RouteObject[] = [
 
 export const studentRoutes: RouteObject[] = [
   { path: "learning", element: <MyLearning /> },
+  { path: "learning/how-the-web-works", element: <StudentLesson /> },
   { path: "assignments", element: <MyAssignments /> },
   { path: "team", element: <TeamProject /> },
   { path: "portfolio", element: <Portfolio /> },

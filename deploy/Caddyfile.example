@@ -1,4 +1,5 @@
-# Example Caddy configuration for the CodeBrave prototype (static single-page app).
+# Example Caddy configuration for the CodeBrave prototype (static single-page app,
+# with the optional co-author API for AI lesson planning).
 # Copy, then replace the placeholders. Nothing here is specific to any server.
 #
 #   prototype.example.org      -> your domain (Caddy obtains HTTPS automatically)
@@ -25,8 +26,16 @@ prototype.example.org {
 	# Keep the prototype out of search engines.
 	header X-Robots-Tag "noindex, nofollow"
 
-	# SPA fallback: unknown paths (e.g. /school-upskilling/schools/sch-01) return index.html,
-	# and React Router renders the right page in the browser.
-	try_files {path} /index.html
-	file_server
+	# Optional: AI lesson planning (docs/DEPLOYMENT.md, section 6b). Forwards /api/* to the co-author API.
+	# It must be its own `handle` block: try_files would otherwise rewrite API calls to /index.html.
+	# handle /api/* {
+	# 	reverse_proxy 127.0.0.1:8787
+	# }
+
+	handle {
+		# SPA fallback: unknown paths (e.g. /school-upskilling/schools/sch-01) return index.html,
+		# and React Router renders the right page in the browser.
+		try_files {path} /index.html
+		file_server
+	}
 }

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { Dialog } from "radix-ui";
 import { BookOpen, Building2, FileText, GraduationCap, HandCoins, Search, Send, School, Users } from "lucide-react";
-import { canSee } from "@/config/access";
+import { canReadDoc, canSee } from "@/config/access";
 import { useData, usePersona } from "@/store/hooks";
 import { useUI } from "@/store/uiStore";
 import type { LucideIcon } from "lucide-react";
@@ -44,7 +44,7 @@ export function GlobalSearch() {
       data.organizations.filter((o) => m(o.name)).forEach((o) => out.push({ group: "Organizations", label: o.name, sub: o.type, to: `/fundraising/donors`, icon: Building2 }));
     }
     data.requests.filter((r) => (m(r.title) || m(r.id)) && (canSee(persona, "operations") || r.requesterId === persona.staffId)).forEach((r) => out.push({ group: "Requests", label: r.title, sub: `${r.id} · ${r.status}`, to: canSee(persona, "operations") ? "/operations/requests" : "/requests", icon: Send }));
-    data.kb.filter((k) => m(k.title) || m(k.summary)).forEach((k) => out.push({ group: "Knowledge", label: k.title, sub: k.category, to: `/knowledge/${k.id}`, icon: FileText }));
+    data.kb.filter((k) => (m(k.title) || m(k.summary)) && canReadDoc(k, persona)).forEach((k) => out.push({ group: "Knowledge", label: k.title, sub: k.category, to: `/knowledge/${k.id}`, icon: FileText }));
     return out.slice(0, 30);
   }, [q, data, persona]);
 

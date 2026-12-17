@@ -1,16 +1,28 @@
 import type { RouteObject } from "react-router";
-import { Decisions, ExecOverview, Priorities, ProgramsImpact } from "@/pages/exec/ExecPages";
-import { ExecReports, ProjectsMilestones, TeamsWorkload } from "@/pages/exec/ExecPages2";
-import { Meetings, Risks } from "@/pages/exec/ExecPages3";
+import { ExecOverview } from "@/pages/exec/Overview";
+import { DecisionDetail, DecisionsList } from "@/pages/exec/Decisions";
+import { ProgramsImpact } from "@/pages/exec/Programs";
+import { SchoolRedirect } from "@/pages/exec/ExecSwitch";
+import { Priorities } from "@/pages/exec/Priorities";
+import { ProjectDetail, ProjectsPortfolio, TeamsWorkload } from "@/pages/exec/Organization";
+import { Risks } from "@/pages/exec/Risks";
+import { MeetingDetail, MeetingsList } from "@/pages/exec/Meetings";
+import { ReportDetail, ReportsLibrary } from "@/pages/exec/Reports";
 
 export const execRoutes: RouteObject[] = [
   { path: "executive", element: <ExecOverview /> },
+  { path: "executive/decisions", element: <DecisionsList /> },
+  { path: "executive/decisions/:id", element: <DecisionDetail /> },
   { path: "executive/programs", element: <ProgramsImpact /> },
+  { path: "executive/schools", element: <SchoolRedirect /> },
+  { path: "executive/schools/:id", element: <SchoolRedirect /> },
   { path: "executive/priorities", element: <Priorities /> },
   { path: "executive/teams", element: <TeamsWorkload /> },
-  { path: "executive/projects", element: <ProjectsMilestones /> },
+  { path: "executive/projects", element: <ProjectsPortfolio /> },
+  { path: "executive/projects/:id", element: <ProjectDetail /> },
   { path: "executive/risks", element: <Risks /> },
-  { path: "executive/decisions", element: <Decisions /> },
-  { path: "executive/meetings", element: <Meetings /> },
-  { path: "executive/reports", element: <ExecReports /> },
+  { path: "executive/meetings", element: <MeetingsList /> },
+  { path: "executive/meetings/:id", element: <MeetingDetail /> },
+  { path: "executive/reports", element: <ReportsLibrary /> },
+  { path: "executive/reports/:id", element: <ReportDetail /> },
 ];

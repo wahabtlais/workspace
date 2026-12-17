@@ -99,17 +99,20 @@ export default function SchoolProfile() {
         <TabsContent value="attendance" className="mt-4"><PupilAttendancePanel schoolId={s.id} /></TabsContent>
         <TabsContent value="curriculum" className="mt-4 space-y-3">
           <Card>
-            <CardHeader title={cur.title} subtitle={`Live version ${live?.label ?? "—"} · next version ${next.label} (${next.status.replace("_", " ")})`} action={<Link to="/curriculum/lessons" className="text-[13px] text-brand-600 hover:underline">Open in Curriculum</Link>} />
+            <CardHeader title={cur.title} subtitle={`Live version ${live?.label ?? "—"}${next.id !== live?.id ? ` · next version ${next.label} (${next.status.replace("_", " ")})` : ""} · Program → Grade → Lessons`} action={<Link to="/curriculum/lesson-plans" className="text-[13px] text-brand-600 hover:underline">Open in Curriculum</Link>} />
             <CardBody>
-              <MiniTable head={["Grade", "Units taught", "Lessons", "Status"]} rows={s.grades.map((g) => {
-                const units = (live?.modules ?? []).filter((m) => (g <= 6 ? !m.title.includes("7–8") : m.title.includes("7–8") || m.title.includes("Unit 2")));
-                return [`Grade ${g}`, units.map((u) => u.title.split("·")[0].trim()).join(", ") || "Unit 3 (in next version)", units.reduce((a, u) => a + u.lessons.length, 0), units.length ? <Badge tone="success">Assigned</Badge> : <Badge tone="warning">Waiting for v2.0</Badge>];
+              <MiniTable head={["Grade", "Grade curriculum", "Lessons delivered", "Status"]} rows={s.grades.map((g) => {
+                const units = (live?.modules ?? []).filter((m) => m.grade === g);
+                const taught = new Set(d.deliveries.filter((x) => x.curriculumId === cur.id && d.classes.some((c) => c.id === x.classId && c.schoolId === s.id && c.grade === g)).map((x) => x.lessonTitle)).size;
+                const total = units.reduce((a, u) => a + u.lessons.length, 0);
+                return [`Grade ${g}`, units.map((u) => u.title.split("·")[1]?.trim() ?? u.title).join(", ") || "Not in the live version", `${taught} of ${total} taught`, units.length ? <Badge tone="success">Assigned</Badge> : <Badge tone="warning">Not assigned</Badge>];
               })} />
             </CardBody>
           </Card>
         </TabsContent>
         <TabsContent value="assessments" className="mt-4">
           <Card><CardBody className="pt-4">
+            <p className="mb-3 text-[13px] text-muted">Device status per session. For expected, verified and missing forms by class, open <Link to="/assessments/administration" className="text-brand-700 hover:underline">Assessment administration</Link>.</p>
             <MiniTable empty="No assessment sessions for this school yet" head={["Assessment", "Class", "Type", "Status", "Submitted", "Not yet saved"]} rows={sessions.map((x) => { const c = sessionProgress(x.entries); return [
               <Link to={`/assessments/tracker/${x.id}`} className="font-medium hover:underline">{x.title}</Link>, L.className(x.classId ?? ""), x.phase === "pre" ? "Pre-assessment" : x.phase === "post" ? "Post-assessment" : "Quiz", <StatusBadge status={x.status} />, `${c.submitted}/${x.entries.length}`,
               c.failed + c.pending_sync + c.not_started + c.in_progress ? <span className="text-amber-800">{c.in_progress} in progress · {c.pending_sync} pending sync · {c.failed} failed · {c.not_started} not started</span> : "—"]; })} />

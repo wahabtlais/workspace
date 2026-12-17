@@ -3,11 +3,12 @@ import { getPersona } from "@/config/personas";
 import { DEMO_TODAY } from "@/lib/utils";
 import { useDemo } from "./demoStore";
 import { toast } from "./uiStore";
+import { syncDecisionFromRequest } from "./execActions";
 
 const S = () => useDemo.getState();
 
 /** Approve or reject the current step of a request; the next approver is notified via the Inbox. */
-export function decideRequest(id: string, approve: boolean) {
+export function decideRequest(id: string, approve: boolean, opts: { silent?: boolean } = {}) {
   const p = getPersona(S().personaId);
   let next: { role: RoleKey; label: string } | undefined;
   let title = "";
@@ -20,15 +21,17 @@ export function decideRequest(id: string, approve: boolean) {
     if (!step) return;
     step.status = approve ? "approved" : "rejected"; step.by = p.staffId; step.at = DEMO_TODAY;
     (r.history ??= []).push({ at: DEMO_TODAY, text: `${step.label} ${approve ? "approved" : "rejected"}`, by: p.staffId });
+    d.inbox.forEach((i) => { if (i.status === "open" && i.kind === "approval" && i.detail.includes(r.id) && i.toRole === step.role) { i.status = "done"; i.read = true; } });
+    // The executive step and its leadership decision are one approval: keep them in step.
+    if (step.role === "exec") syncDecisionFromRequest(d, r.id, approve, p.staffId ?? "s-rana");
     if (!approve) { r.status = "Rejected"; return; }
     const w = r.chain.find((s) => s.status === "waiting");
     if (w) { w.status = "pending"; next = { role: w.role, label: w.label }; } else r.status = "Approved";
-    d.inbox.forEach((i) => { if (i.status === "open" && i.kind === "approval" && i.detail.includes(r.id) && i.toRole === p.role) i.status = "done"; });
   });
   if (next) S().addInbox({ toRole: next.role, kind: "approval", title: `Approve: ${title}`, detail: `${id} · ${next.label} step`, link: "/operations/requests", source: "Operations & HR" });
-  const reqPersona = ["p-exec", "p-su-pm", "p-su-po", "p-su-trainer", "p-fb-pm", "p-fb-po", "p-fb-trainer", "p-curriculum", "p-ops", "p-fundraising", "p-me"].map(getPersona).find((x) => x.staffId === requester);
+  const reqPersona = ["p-exec", "p-exec-2", "p-su-pm", "p-su-po", "p-su-trainer", "p-fb-pm", "p-fb-po", "p-fb-trainer", "p-curriculum", "p-ops", "p-fundraising", "p-me"].map(getPersona).find((x) => x.staffId === requester);
   if (reqPersona) S().notify({ toPersona: reqPersona.id, text: `${id} ${approve ? (next ? `approved, now with ${next.label}` : "fully approved") : "was rejected"}`, link: "/requests", tone: approve ? "success" : "danger" });
-  toast({ tone: approve ? "success" : "warning", title: approve ? (next ? `Approved · sent to ${next.label}` : "Request approved") : "Request rejected", body: "The requester was notified." });
+  if (!opts.silent) toast({ tone: approve ? "success" : "warning", title: approve ? (next ? `Approved · sent to ${next.label}` : "Request approved") : "Request rejected", body: S().data.decisions.some((x) => x.requestId === id) ? "The requester was notified, and the linked leadership decision was updated." : "The requester was notified." });
 }
 
 export function assignRequest(id: string, assigneeId: string) {

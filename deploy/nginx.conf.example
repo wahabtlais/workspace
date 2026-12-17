@@ -1,4 +1,5 @@
-# Example Nginx server block for the CodeBrave prototype (static single-page app).
+# Example Nginx server block for the CodeBrave prototype (static single-page app,
+# with the optional co-author API for AI lesson planning).
 # Copy, then replace the placeholders. Nothing here is specific to any server.
 #
 #   prototype.example.org      -> your domain
@@ -30,6 +31,16 @@ server {
         add_header X-Robots-Tag "noindex, nofollow" always;
         try_files $uri =404;
     }
+
+    # Optional: AI lesson planning (docs/DEPLOYMENT.md, section 6b). Forwards /api/ to the co-author API.
+    # location /api/ {
+    #     proxy_pass http://127.0.0.1:8787;
+    #     proxy_set_header Host $host;
+    #     proxy_set_header X-Forwarded-For $remote_addr;   # replace, never append
+    #     proxy_read_timeout 240s;                          # a plan can take a few minutes
+    #     client_max_body_size 64k;
+    #     add_header X-Robots-Tag "noindex, nofollow" always;
+    # }
 
     # SPA fallback: serve index.html for any path that is not a real file,
     # so direct links and page refreshes on nested routes work.

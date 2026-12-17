@@ -31,7 +31,7 @@ const Y = "2026-11-16T16:00:00";
 export const inbox: InboxItem[] = [
   { id: "ib-1", ref: "dec-4", toRole: "exec", kind: "approval", title: "Approve: 6 replacement field tablets (USD 2,100)", detail: "REQ-0007 · above the line-manager limit", link: "/operations/requests", createdAt: Y, status: "open", source: "Operations & HR", priority: "high" },
   { id: "ib-2", ref: "dec-2", toRole: "exec", kind: "approval", title: "Decide: Education Resilience Window go / no-go", detail: "Eligibility 4/5 met · deadline 15 Feb", link: "/executive/decisions", createdAt: Y, status: "open", source: "Fundraising" },
-  { id: "ib-3", toRole: "exec", kind: "alert", title: "Off-track: average observation score 2.8 (target 3.0)", detail: "Two schools below 2.2 this term", link: "/results/indicators", createdAt: T, status: "open", source: "Results & Indicators" },
+  { id: "ib-3", ref: "ind-fb-intern", toRole: "exec", kind: "alert", title: "Off track: internship placements 2 of 12 (FB-03)", detail: "17% of the academic-year target · owner Hala Rizk", link: "/results/ind-fb-intern", createdAt: T, status: "open", source: "Results & Indicators" },
   { id: "ib-4", toRole: "su_pm", kind: "approval", title: "Attendance correction: Mira Haddad, training session", detail: "Absent → Excused · requested by Jad Mansour", link: "/school-upskilling/training", createdAt: "2026-11-14T10:20:00", status: "open", source: "Attendance", priority: "high" },
   { id: "ib-5", toRole: "su_pm", kind: "alert", title: "2 TFs below the 80% training attendance threshold", detail: "Certification criterion at risk · Cohort 2026–27", link: "/school-upskilling/teaching-fellows", createdAt: T, status: "open", source: "Attendance rule" },
   { id: "ib-6", toRole: "su_pm", kind: "approval", title: "Approve travel: Lina Farah, Coastal schools", detail: "REQ-0003 · USD 180", link: "/operations/requests", createdAt: "2026-11-13T09:00:00", status: "open", source: "Operations & HR" },
@@ -55,7 +55,7 @@ inbox.push(
   { id: "ib-22", toRole: "ops_hr", kind: "approval", title: "Approve leave: Dana Issa (22–24 Dec)", detail: "REQ-0001 · line manager approved", link: "/operations/requests", createdAt: "2026-11-11T09:00:00", status: "open", source: "Operations & HR" },
   { id: "ib-23", toRole: "fundraising", kind: "task", title: "Report due 30 Nov: Atlas quarterly indicator update", detail: "In review · figures need M&E check", link: "/fundraising/obligations", createdAt: Y, status: "open", source: "Obligation reminder" },
   { id: "ib-24", toRole: "fundraising", kind: "task", title: "Check eligibility: Girls in Tech Futures 2027", detail: "New call identified · USD 120k", link: "/fundraising/opportunities", createdAt: T, status: "open", source: "Fundraising" },
-  { id: "ib-25", toRole: "me", kind: "task", title: "Verify indicator figures for Atlas quarterly update", detail: "FB-01, FB-02, FB-03", link: "/results/indicators", createdAt: Y, status: "open", source: "Fundraising" },
+  { id: "ib-25", toRole: "me", kind: "task", title: "Verify indicator figures for Atlas quarterly update", detail: "FB-01, FB-02, FB-03", link: "/results/library", createdAt: Y, status: "open", source: "Fundraising" },
   { id: "ib-26", toRole: "admin", kind: "approval", title: "Access request: M&E dashboard for Bassel Najjar", detail: "REQ-0010 · view-only", link: "/admin/users", createdAt: "2026-11-15T10:00:00", status: "open", source: "Operations & HR" },
   { id: "ib-27", toPersona: "p-teacher", kind: "register", title: "Take register: Grade 6-A", detail: "Today · Period 3", link: "/teacher", createdAt: T, due: "2026-11-17", status: "open", source: "Attendance" },
   { id: "ib-28", toPersona: "p-teacher", kind: "form", title: "Pupil pre-assessment in progress: Grade 6-A", detail: "Track submissions live", link: "/teacher/assessments", createdAt: T, status: "open", source: "Assessment Hub" },
@@ -68,7 +68,7 @@ inbox.push(
 export const notifications: Notification[] = [
   { id: "nt-1", toRole: "su_pm", text: "Stonebridge pupil attendance is down 18 pts over 6 weeks", link: "/school-upskilling/schools/sch-08", at: "2026-11-16T18:00:00", read: false, tone: "warning" },
   { id: "nt-2", toRole: "curriculum", text: "Tarek Daher approved Entrepreneurship Pathway v1.0", link: "/curriculum/cur-ent", at: "2026-11-10T12:00:00", read: false, tone: "success" },
-  { id: "nt-3", toRole: "exec", text: "Monthly indicators refreshed for November", link: "/results/indicators", at: "2026-11-16T07:00:00", read: false, tone: "info" },
+  { id: "nt-3", toRole: "exec", text: "Monthly indicators refreshed for November", link: "/results/library", at: "2026-11-16T07:00:00", read: false, tone: "info" },
   { id: "nt-4", toRole: "fb_po", text: "Absence streak detected for a student", link: "/future-builders/attendance", at: "2026-11-13T18:00:00", read: false, tone: "warning" },
   { id: "nt-5", toRole: "fundraising", text: "Obligation due in 13 days: Atlas quarterly update", link: "/fundraising/obligations", at: "2026-11-17T07:00:00", read: false, tone: "warning" },
   { id: "nt-6", toPersona: "p-student", text: "Your Responsive landing page was graded: 88/100", link: "/student/assignments", at: "2026-11-08T12:00:00", read: false, tone: "success" },

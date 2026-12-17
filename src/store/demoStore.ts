@@ -1,8 +1,9 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { immer } from "zustand/middleware/immer";
-import type { ActivityEvent, DemoData, InboxItem, Notification, RoleKey } from "@/data/types";
+import type { ActivityEvent, DashboardWidget, DemoData, InboxItem, Notification, RoleKey } from "@/data/types";
 import { buildSeed } from "@/data/seed";
+import { ensureRecords } from "@/lib/assessmentRecords";
 import { DEMO_TODAY, uid } from "@/lib/utils";
 import { toast } from "./uiStore";
 
@@ -23,6 +24,9 @@ interface DemoState {
   lang: "en" | "ar";
   /** Bumped on reset so screens can re-key and drop local UI state. */
   resetCount: number;
+  /** Customised Home dashboards, per persona (browser session only). Missing = default layout. */
+  layouts: Record<string, DashboardWidget[]>;
+  setLayout: (personaId: string, widgets: DashboardWidget[] | null) => void;
 
   setPersona: (id: string) => void;
   setLang: (lang: "en" | "ar") => void;
@@ -50,11 +54,13 @@ export const useDemo = create<DemoState>()(
   persist(
     immer((set, get) => ({
       data: buildSeed(),
-      personaId: "p-exec",
+      personaId: "p-up-pm",
       offline: false,
       syncQueue: [],
       lang: "en",
       resetCount: 0,
+      layouts: {},
+      setLayout: (personaId, widgets) => set((s) => { if (widgets) s.layouts[personaId] = widgets; else delete s.layouts[personaId]; }),
 
       setPersona: (id) => set((s) => { s.personaId = id; }),
       setLang: (lang) => set((s) => { s.lang = lang; }),
@@ -82,7 +88,7 @@ export const useDemo = create<DemoState>()(
               if (q.kind === "assessment") {
                 const [sessionId, subjectId] = q.refId.split("::");
                 const e = s.data.assessmentSessions.find((x) => x.id === sessionId)?.entries.find((x) => x.subjectId === subjectId);
-                if (e && e.status === "pending_sync") { e.status = "submitted"; }
+                if (e && e.status === "pending_sync") { e.status = "submitted"; ensureRecords(s.data, sessionId); }
               }
               if (q.kind === "observation") {
                 const v = s.data.visits.find((x) => x.id === q.refId);
@@ -101,6 +107,7 @@ export const useDemo = create<DemoState>()(
           s.syncQueue = [];
           s.offline = false;
           s.lang = "en";
+          s.layouts = {};
           s.resetCount += 1;
         });
         toast({ tone: "success", title: "Demo reset", body: "The baseline fictional dataset has been restored." });
@@ -112,7 +119,14 @@ export const useDemo = create<DemoState>()(
 
       addInbox: (item) => set((s) => { s.data.inbox.unshift({ ...item, id: uid("ib"), createdAt: nowIso(), status: "open" }); }),
 
-      completeInbox: (id) => set((s) => { const i = s.data.inbox.find((x) => x.id === id); if (i) i.status = "done"; }),
+      completeInbox: (id) => set((s) => {
+        const i = s.data.inbox.find((x) => x.id === id);
+        if (!i) return;
+        i.status = "done"; i.read = true;
+        // A leadership request is answered when its recipient completes the Inbox task.
+        const rq = i.ref?.startsWith("irq-") ? s.data.infoRequests.find((r) => r.id === i.ref) : undefined;
+        if (rq && rq.status === "Open") { rq.status = "Answered"; rq.thread.push({ at: nowIso(), text: "Marked as answered in the Inbox" }); }
+      }),
 
       notify: (n) => set((s) => { s.data.notifications.unshift({ ...n, id: uid("nt"), at: nowIso(), read: false }); }),
 
@@ -123,9 +137,9 @@ export const useDemo = create<DemoState>()(
       logActivity: (e) => set((s) => { s.data.activity.unshift({ ...e, id: uid("ac"), at: nowIso() }); }),
     })),
     {
-      name: "codebrave-demo-v5",
+      name: "codebrave-demo-v9",
       storage: createJSONStorage(() => sessionStorage),
-      partialize: (s) => ({ data: s.data, personaId: s.personaId, offline: s.offline, syncQueue: s.syncQueue, lang: s.lang }),
+      partialize: (s) => ({ data: s.data, personaId: s.personaId, offline: s.offline, syncQueue: s.syncQueue, lang: s.lang, layouts: s.layouts }),
     },
   ),
 );

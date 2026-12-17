@@ -30,7 +30,7 @@ export function SegmentBar({ entries }: { entries: AssessmentEntry[] }) {
 }
 
 /** Live submission tracker + reconciliation for one assessment session. */
-export function SessionTracker({ sessionId, nameFor, canManage = true }: { sessionId: string; nameFor: (id: string) => string; canManage?: boolean }) {
+export function SessionTracker({ sessionId, nameFor, canManage = true, showScores = true, aggregateOnly = false }: { sessionId: string; nameFor: (id: string) => string; canManage?: boolean; showScores?: boolean; aggregateOnly?: boolean }) {
   const session = useDemo((s) => s.data.assessmentSessions.find((x) => x.id === sessionId)) as AssessmentSession | undefined;
   const offline = useDemo((s) => s.offline);
   const [filter, setFilter] = useState<EntryStatus | "all" | "unresolved">("all");
@@ -84,8 +84,11 @@ export function SessionTracker({ sessionId, nameFor, canManage = true }: { sessi
         </CardBody>
       </Card>
 
+      {aggregateOnly ? (
+        <Card className="flex items-start gap-3 p-4 text-[13px]"><Lock className="mt-0.5 size-4 shrink-0 text-muted" /><div><p className="font-medium">Aggregated view</p><p className="mt-0.5 text-muted">Your role sees submission counts for this session, not individual learners or their answers. The program team and M&E hold the detailed records.</p></div></Card>
+      ) : (
       <Card>
-        <CardHeader title="Learners" subtitle={reconciling ? "Give every learner without a valid submission a reason before closing" : "Status updates as devices submit"} />
+        <CardHeader title="Learners" subtitle={reconciling ? "Give every learner without a valid submission a reason before closing" : "Status updates as devices submit"} action={!showScores ? <Badge tone="outline"><Lock className="size-3" /> Completion only, no scores</Badge> : undefined} />
         <div className="grid gap-px border-t border-line bg-line sm:grid-cols-2 xl:grid-cols-3">
           {list.map((e) => {
             const M = ENTRY_META[e.status];
@@ -98,7 +101,7 @@ export function SessionTracker({ sessionId, nameFor, canManage = true }: { sessi
                   </div>
                   <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium", M.cls)}><M.icon className={cn("size-3", e.status === "in_progress" && "animate-spin")} />{M.label}</span>
                 </div>
-                {e.score !== undefined && (e.status === "submitted" || e.status === "pending_sync") && <p className="mt-1.5 text-[12px] text-muted">Score <b className="text-fg tabular">{e.score}%</b></p>}
+                {showScores && e.score !== undefined && (e.status === "submitted" || e.status === "pending_sync") && <p className="mt-1.5 text-[12px] text-muted">Score <b className="text-fg tabular">{e.score}%</b></p>}
                 {e.error && <p className="mt-1.5 flex items-center gap-1 text-[12px] text-red-700"><AlertTriangle className="size-3.5" />{e.error}</p>}
                 {e.resolution && <p className="mt-1.5 text-[12px]"><Badge tone="neutral">Resolved: {e.resolution}</Badge></p>}
                 {canManage && !closed && e.status === "failed" && <Button size="sm" variant="secondary" className="mt-2" onClick={() => retrySubmission(sessionId, e.subjectId)}><RotateCcw /> Retry upload</Button>}
@@ -113,6 +116,7 @@ export function SessionTracker({ sessionId, nameFor, canManage = true }: { sessi
         </div>
         {list.length === 0 && <p className="p-6 text-center text-[13px] text-muted">No learners in this view.</p>}
       </Card>
+      )}
     </div>
   );
 }

@@ -18,14 +18,15 @@ import { toast } from "@/store/uiStore";
 import { analyzeInsight, approveInsight, dismissInsight, findLesson, planFor, publishInsight, saveRecommendation } from "@/store/curriculumLoop";
 import { cn, formatDate } from "@/lib/utils";
 import { InteractiveDesigner } from "@/components/interactive/Interactive";
+import { WebLesson } from "@/components/lms/WebLesson";
 
 const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 export const lessonPath = (curId: string, title: string) => `/curriculum/lessons/${curId}/les-${slug(title)}`;
 const VTONE = { draft: "neutral", in_review: "warning", approved: "info", published: "success" } as const;
 
 /** Program → Grade → Subject/Pathway for each curriculum, derived from its audience and units. */
-function placement(c: Curriculum, unitTitle: string) {
-  if (c.id === "cur-cls") return { program: "School Upskilling", grade: unitTitle.includes("7–8") ? "Grades 7–8" : "Grades 5–6", subject: "Digital skills (classroom)" };
+export function placement(c: Curriculum, unitTitle: string, grade?: number) {
+  if (c.id === "cur-cls") return { program: "School Upskilling", grade: grade ? `Grade ${grade}` : unitTitle.includes("7–8") ? "Grades 7–8" : "Grades 5–6", subject: "Digital skills (classroom)" };
   if (c.collection === "SU") return { program: "Teaching Fellows", grade: "Pre-service training", subject: "Teaching practice" };
   return { program: "Future Builders", grade: "Ages 15–18", subject: `${c.title.replace(" Pathway", "")} pathway` };
 }
@@ -68,7 +69,7 @@ export function LessonLibrary() {
     const v = [...c.versions].reverse().find((x) => x.status === "published") ?? c.versions[c.versions.length - 1];
     for (const m of v.modules) for (const l of m.lessons) {
       if (q && !`${l.title} ${m.title} ${c.title}`.toLowerCase().includes(q.toLowerCase())) continue;
-      const p = placement(c, m.title);
+      const p = placement(c, m.title, m.grade);
       const g = tree.get(p.program) ?? new Map(); tree.set(p.program, g);
       const s = g.get(p.grade) ?? new Map(); g.set(p.grade, s);
       const u = s.get(p.subject) ?? new Map(); s.set(p.subject, u);
@@ -188,7 +189,7 @@ export function LessonPage() {
   const found = cur && lessonKey ? findLesson(cur, lessonKey) : undefined;
   if (!cur || !found) return <Workspace area="curriculum" title="Lesson not found"><p>Unknown lesson.</p></Workspace>;
   const { ver, mod, lesson } = found;
-  const pl = placement(cur, mod.title);
+  const pl = placement(cur, mod.title, mod.grade);
   const plan = planFor(lesson, d.objectives);
   const ins = d.lessonInsights.find((i) => i.curriculumId === cur.id && i.lessonTitle === lesson.title);
   const fb = d.trainerFeedback.filter((f) => f.lessonTitle === lesson.title);
@@ -206,16 +207,18 @@ export function LessonPage() {
       crumbs={[{ label: "Curriculum", to: "/curriculum" }, { label: "Lessons", to: "/curriculum/lesson-plans" }, { label: lesson.title }]}
       description={`${pl.program} › ${pl.grade} › ${pl.subject} › ${mod.title}`}
       meta={<><Badge tone={VTONE[ver.status]} dot>{cur.title} {ver.label} · {ver.status.replace("_", " ")}</Badge><Badge tone="outline">{lesson.minutes} min</Badge>{lesson.aiDrafted && <Badge tone="ai">AI draft</Badge>}</>}
-      aiActions={<AIMenu context={`Lesson: ${lesson.title}`} items={[{ label: "Review this lesson", prompt: "Review this lesson" }, { label: "Analyze feedback", prompt: "Analyze teacher and trainer feedback themes" }, { label: "Recommend differentiated activities", prompt: "Recommend differentiated activities" }, { label: "Translate the plan into Arabic", prompt: "Translate this letter into Arabic" }]} />}>
+      actions={<Button asChild size="sm" variant="secondary"><Link to={`/learning/teach/${cur.id}/${lesson.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`}><Presentation /> Teaching view</Link></Button>}
+      aiActions={<AIMenu context={`Lesson: ${lesson.title}`} items={[{ label: "Review this lesson", prompt: "Review this lesson" }, { label: "Generate activities", prompt: "Generate activities for this lesson" }, { label: "Analyze feedback", prompt: "Analyze teacher and trainer feedback themes" }, { label: "Recommend differentiated activities", prompt: "Recommend differentiated activities" }, { label: "Translate the plan into Arabic", prompt: "Translate this letter into Arabic" }]} />}>
       {ins && <ImprovementLoop key={ins.status} ins={ins} cur={cur} />}
       <Tabs defaultValue="plan">
         <TabsList>
           <TabsTrigger value="plan">Lesson plan</TabsTrigger>
           <TabsTrigger value="slides">Slides</TabsTrigger>
-          <TabsTrigger value="interactive">Interactive experience</TabsTrigger>
+          <TabsTrigger value="interactive">{lesson.title === "How the web works" ? "Learner experience" : "Interactive experience"}</TabsTrigger>
           <TabsTrigger value="resources">Resources & assessments</TabsTrigger>
           <TabsTrigger value="feedback">Feedback & evidence ({evidence.length})</TabsTrigger>
           <TabsTrigger value="versions">Versions</TabsTrigger>
+          <TabsTrigger value="usage">Where it’s used</TabsTrigger>
           <TabsTrigger value="access">Access</TabsTrigger>
         </TabsList>
         <TabsContent value="plan" className="mt-4 space-y-4">
@@ -235,7 +238,18 @@ export function LessonPage() {
           </div>
           <p className="mt-2 text-[12px] text-muted">Slide preview (simulated). In production the deck opens in Google Slides.</p>
         </TabsContent>
-        <TabsContent value="interactive" className="mt-4"><InteractiveDesigner curriculumId={cur.id} lessonTitle={lesson.title} /></TabsContent>
+        <TabsContent value="interactive" className="mt-4">{lesson.title === "How the web works" ? <div className="space-y-3"><Card className="flex flex-wrap items-center gap-2 p-3 text-[13px]"><Badge tone="success" dot>Published to the Student Portal</Badge><span className="text-muted">Preview of the interactive lesson exactly as students see it. Answers here are not saved.</span></Card><WebLesson preview /></div> : <InteractiveDesigner curriculumId={cur.id} lessonTitle={lesson.title} />}</TabsContent>
+        <TabsContent value="usage" className="mt-4">
+          <Card><CardBody className="pt-4">
+            <MiniTable empty="Not in use by any school or cohort yet" head={["School or cohort", "Version", cur.collection === "SU" ? "Classes that taught it" : "Learners completed", "Local adaptation"]} rows={d.adoptions.filter((a) => a.curriculumId === cur.id).map((a) => {
+              const name = a.target.kind === "school" ? d.schools.find((s) => s.id === a.target.id)?.name : d.fbCohorts.find((c) => c.id === a.target.id)?.name ?? d.tfCohorts.find((c) => c.id === a.target.id)?.name;
+              const used = a.target.kind === "school" ? new Set(d.deliveries.filter((x) => x.lessonTitle === lesson.title && d.classes.find((c) => c.id === x.classId)?.schoolId === a.target.id).map((x) => x.classId)).size : d.progress.filter((pr) => d.courses.find((k) => k.id === pr.courseId)?.curriculumId === cur.id && pr.completedLessonIds.includes(lesson.id)).length;
+              const ad = a.adaptations.find((x) => x.lessonTitle === lesson.title);
+              return [name ?? a.target.id, cur.versions.find((v) => v.id === a.versionId)?.label ?? "", used, ad ? <span><Badge tone={ad.status === "Approved" ? "success" : ad.status === "Requested" ? "warning" : "neutral"}>{ad.status}</Badge> {ad.change}</span> : "—"];
+            })} />
+            <p className="mt-2 text-[12px] text-muted">The lesson exists once in the shared curriculum. Schools and cohorts never get their own copy; approved adaptations change one lesson for one school. <Link to="/curriculum/adoption" className="text-brand-700 hover:underline">All schools and cohorts</Link></p>
+          </CardBody></Card>
+        </TabsContent>
         <TabsContent value="resources" className="mt-4 space-y-4">
           <Card><CardHeader title="Supporting resources" /><CardBody><MiniTable empty="No resources tagged to these objectives" head={["Resource", "Type", "Updated"]} rows={resources.map((r) => [r.title, r.kind, formatDate(r.updatedAt)])} /></CardBody></Card>
           <Card><CardHeader icon={<ClipboardCheck />} title="Linked assessments" /><CardBody><MiniTable empty="No assessments linked yet" head={["Assessment", "Type", "Audience", "Status"]} rows={forms.map((f) => [f.title, f.type, f.audience, f.status])} /></CardBody></Card>

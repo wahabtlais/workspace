@@ -6,18 +6,29 @@ import { Workspace } from "@/components/common/Workspace";
 import { StatTile } from "@/components/common/StatTile";
 import { DataTable } from "@/components/data/DataTable";
 import { MiniTable } from "@/pages/staff/home/widgets";
-import { pupilAttendanceAccess } from "@/config/access";
+import { individualResults, pupilAttendanceAccess } from "@/config/access";
 import { useData, usePersona } from "@/store/hooks";
 import { sessionContext, subjectNamer } from "@/lib/names";
 import { seededRandom } from "@/lib/utils";
+import { tooSmall } from "@/lib/metrics";
 
 export function Responses() {
   const d = useData();
   const persona = usePersona();
   const nameFor = subjectNamer(d, { pupilsAsCodes: pupilAttendanceAccess(persona).level !== "individual" });
-  const rows = d.assessmentSessions.flatMap((s) => s.entries.filter((e) => e.status === "submitted" || e.status === "pending_sync").map((e) => ({ s, e })));
+  const allowed = d.assessmentSessions.filter((s) => individualResults(persona, s.audience));
+  const hidden = d.assessmentSessions.filter((s) => !individualResults(persona, s.audience) && s.entries.some((e) => e.status === "submitted"));
+  const rows = allowed.flatMap((s) => s.entries.filter((e) => e.status === "submitted" || e.status === "pending_sync").map((e) => ({ s, e })));
+  const avgOf = (xs: (number | undefined)[]) => { const v = xs.filter((x): x is number => typeof x === "number"); return v.length ? `${Math.round(v.reduce((a, b) => a + b, 0) / v.length)}%` : "—"; };
   return (
-    <Workspace area="assessments" title="Responses" description="All submissions across forms. Pupils appear by roster code unless you hold the pupil-data grant.">
+    <Workspace area="assessments" title="Responses" description="Individual submissions for the forms your role analyses. Pupils appear by roster code unless you hold the pupil-data grant. Everything else is shown as session totals.">
+      {hidden.length > 0 && (
+        <Card><CardHeader title="Session totals" subtitle="Your role sees these sessions in aggregate: no individual learners or answers." /><CardBody>
+          <MiniTable head={["Session", "Form", "Submitted", "Average score"]} rows={hidden.slice(0, 12).map((s) => [sessionContext(d, s), s.title, `${s.entries.filter((e) => e.status === "submitted").length} of ${s.entries.length}`, persona.role === "su_trainer" && s.audience === "pupils" ? <Badge tone="outline">Not shown to trainers</Badge> : tooSmall(s.entries.filter((e) => e.status === "submitted").length) ? <span className="text-muted">Hidden (fewer than 5)</span> : avgOf(s.entries.map((e) => e.score))])} />
+          {hidden.length > 12 && <p className="mt-2 text-[12px] text-muted">{hidden.length - 12} more sessions. Annual results by school and grade are in Results.</p>}
+        </CardBody></Card>
+      )}
+      {rows.length > 0 && (
       <DataTable rows={rows} search={({ s, e }) => `${nameFor(e.subjectId)} ${sessionContext(d, s)} ${s.title}`} pageSize={30}
         filters={[{ key: "f", label: "Form", options: [...new Set(rows.map((r) => r.s.title))], get: (r) => r.s.title }, { key: "a", label: "Audience", options: ["pupils", "tf", "fb"], get: (r) => r.s.audience }]}
         columns={[
@@ -27,7 +38,7 @@ export function Responses() {
           { key: "sc", header: "Score", sort: (r) => r.e.score ?? 0, cell: (r) => <span className="tabular">{r.e.score ?? "—"}%</span> },
           { key: "dv", header: "Device", cell: (r) => <span className="text-muted">{r.e.device}</span>, hideOnMobile: true },
           { key: "st", header: "Status", cell: (r) => r.e.status === "pending_sync" ? <Badge tone="warning">Waiting to sync</Badge> : <Badge tone="success">Received</Badge> },
-        ]} />
+        ]} />)}
     </Workspace>
   );
 }

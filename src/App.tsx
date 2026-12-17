@@ -1,4 +1,4 @@
-import { createBrowserRouter, Outlet, RouterProvider } from "react-router";
+import { createBrowserRouter, Navigate, Outlet, RouterProvider } from "react-router";
 import { TooltipProvider } from "@/components/ui/overlay";
 import { PrototypeBar } from "@/components/shell/PrototypeBar";
 import { PersonaSwitcher } from "@/components/shell/PersonaSwitcher";
@@ -24,6 +24,7 @@ import { FieldForms, FieldSync } from "@/pages/field/FieldMore2";
 import DemoCenter from "@/demo/DemoCenter";
 import { GuidePanel } from "@/demo/GuidePanel";
 import { partnerRoutes, studentRoutes, teacherRoutes, tfRoutes } from "@/routes/portals";
+import { upskillingRoutes } from "@/upskilling/routes";
 
 function Root() {
   return (
@@ -48,7 +49,8 @@ const router = createBrowserRouter([
   {
     element: <Root />,
     children: [
-      { path: "/", element: <StaffLayout />, children: [{ index: true, element: <Home /> }, { path: "inbox", element: <Inbox /> }, ...staffRoutes, { path: "*", element: <SectionPage /> }] },
+      ...upskillingRoutes,
+      { path: "/", element: <StaffLayout />, children: [{ index: true, element: <Home /> }, { path: "organization", element: <Navigate to="/" replace /> }, { path: "inbox", element: <Inbox /> }, ...staffRoutes, { path: "*", element: <SectionPage /> }] },
       { path: "/student", element: <PortalLayout surface="student" title="Future Builders · Student Portal" nav={STUDENT_NAV} />, children: [{ index: true, element: <StudentHome /> }, ...studentRoutes, { path: "*", element: <PortalSection /> }] },
       { path: "/tf", element: <PortalLayout surface="tf" title="TF Learning Portal" nav={TF_NAV} />, children: [{ index: true, element: <TFHome /> }, ...tfRoutes, { path: "*", element: <PortalSection /> }] },
       { path: "/teacher", element: <PortalLayout surface="teacher" title="Class Teacher" nav={TEACHER_NAV} bilingual />, children: [{ index: true, element: <TeacherToday /> }, ...teacherRoutes, { path: "*", element: <PortalSection /> }] },

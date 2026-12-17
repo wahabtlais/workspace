@@ -4,6 +4,8 @@ node_modules
 # Build output (rebuilt where it is deployed)
 dist
 dist-ssr
+.test-dist
+server-dist
 *.tsbuildinfo
 .vite
 

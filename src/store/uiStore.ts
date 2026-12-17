@@ -33,6 +33,6 @@ export const useUI = create<UIState>()((set) => ({
 
 export function toast(t: Omit<Toast, "id">) {
   const id = uid("toast");
-  useUI.setState((s) => ({ toasts: [...s.toasts, { ...t, id }] }));
+  useUI.setState((s) => ({ toasts: [...s.toasts, { ...t, id }].slice(-2) }));
   window.setTimeout(() => useUI.getState().dismiss(id), 4200);
 }

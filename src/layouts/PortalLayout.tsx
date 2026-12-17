@@ -13,14 +13,14 @@ import { useUI } from "@/store/uiStore";
 import { SurfaceMismatch } from "./SurfaceMismatch";
 import { cn } from "@/lib/utils";
 
-const ACCENT: Record<Exclude<Surface, "staff">, { ring: string; active: string; chip: string }> = {
+const ACCENT: Record<Exclude<Surface, "staff" | "platform">, { ring: string; active: string; chip: string }> = {
   student: { ring: "bg-fb", active: "bg-fb-50 text-fb", chip: "bg-fb-50 text-fb" },
   tf: { ring: "bg-su", active: "bg-su-50 text-su", chip: "bg-su-50 text-su" },
   teacher: { ring: "bg-su", active: "bg-su-50 text-su", chip: "bg-su-50 text-su" },
   partner: { ring: "bg-brand-600", active: "bg-brand-50 text-brand-700", chip: "bg-brand-50 text-brand-700" },
 };
 
-export function PortalLayout({ surface, title, nav, bilingual }: { surface: Exclude<Surface, "staff">; title: string; nav: PortalNavItem[]; bilingual?: boolean }) {
+export function PortalLayout({ surface, title, nav, bilingual }: { surface: Exclude<Surface, "staff" | "platform">; title: string; nav: PortalNavItem[]; bilingual?: boolean }) {
   const persona = usePersona();
   const resetCount = useDemo((s) => s.resetCount);
   const setPicker = useUI((s) => s.setPersonaPicker);

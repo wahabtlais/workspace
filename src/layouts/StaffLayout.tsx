@@ -1,4 +1,4 @@
-import { Outlet } from "react-router";
+import { Navigate, Outlet } from "react-router";
 import { Sidebar } from "@/components/shell/Sidebar";
 import { TopBar } from "@/components/shell/TopBar";
 import { AskPanel } from "@/components/shell/AskPanel";
@@ -10,6 +10,8 @@ import { SurfaceMismatch } from "./SurfaceMismatch";
 export function StaffLayout() {
   const persona = usePersona();
   const resetCount = useDemo((s) => s.resetCount);
+  // School Upskilling platform personas have their own workspaces; the staff workspace is the earlier prototype.
+  if (persona.surface === "platform") return <Navigate to="/start" replace />;
   return (
     <div className="flex min-h-[calc(100vh-40px)]">
       <Sidebar />

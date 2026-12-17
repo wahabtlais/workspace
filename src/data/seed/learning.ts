@@ -45,10 +45,20 @@ const tfFoundationsV1: Module[] = [
   mod("m-tf-3", "Classroom management for active learning", [["Routines for a hands-on classroom", ["obj-su-6"]], ["Group work and differentiation", ["obj-su-6", "obj-su-5"]], ["Managing devices in class", ["obj-su-6"]]]),
   mod("m-tf-4", "Assessment for learning", [["Formative assessment techniques", ["obj-su-7"]], ["Using rubrics with pupils", ["obj-su-7"]], ["Running pre/post assessments", ["obj-su-7"]]]),
 ];
-const classroomV2: Module[] = [
+/** 2025–26 edition: two units shared by Grades 5–6 (superseded). */
+const classroomV1: Module[] = [
   mod("m-cl-1", "Unit 1 · Computers around us (Grades 5–6)", [["What is a computer?", ["obj-su-1"]], ["Inputs and outputs", ["obj-su-1"]], ["Being safe online", ["obj-su-2"]]]),
-  mod("m-cl-2", "Unit 2 · Thinking like a programmer", [["Step-by-step instructions", ["obj-su-3"]], ["My first animation", ["obj-su-4"]], ["Games with conditionals", ["obj-su-4"]]]),
-  mod("m-cl-3", "Unit 3 · Create and share (Grades 7–8)", [["Plan a project", ["obj-su-3"]], ["Build and test", ["obj-su-4"]], ["Show and tell", ["obj-su-2"]]]),
+  mod("m-cl-2", "Unit 2 · Thinking like a programmer (Grades 5–6)", [["Step-by-step instructions", ["obj-su-3"]], ["My first animation", ["obj-su-4"]], ["Games with conditionals", ["obj-su-4"]]]),
+];
+/** Program → Grade → Lessons. Every classroom lesson fits one 45-minute school period. */
+function gmod(id: string, grade: number, title: string, l: [string, string[]][]): Module {
+  return { id, grade, title: `Grade ${grade} · ${title}`, lessons: l.map(([t, o]) => ({ id: `les-${++lessonN}`, title: t, minutes: 45, objectiveIds: o })) };
+}
+const classroomV2: Module[] = [
+  gmod("m-g5", 5, "Computers around us", [["What is a computer?", ["obj-su-1"]], ["Inputs and outputs", ["obj-su-1"]], ["Step-by-step instructions", ["obj-su-3"]], ["Being safe online", ["obj-su-2"]]]),
+  gmod("m-g6", 6, "Thinking like a programmer", [["My first animation", ["obj-su-4"]], ["Loops and patterns", ["obj-su-4"]], ["Games with conditionals", ["obj-su-4"]], ["Debugging together", ["obj-su-3"]]]),
+  gmod("m-g7", 7, "Create and share", [["How the internet connects us", ["obj-su-1", "obj-su-2"]], ["Plan a project", ["obj-su-3"]], ["Build and test", ["obj-su-4"]], ["Show and tell", ["obj-su-2"]]]),
+  gmod("m-g8", 8, "Data and the digital world", [["Collecting and organising data", ["obj-su-1"]], ["Charts that tell a story", ["obj-su-1"]], ["Digital footprint and privacy", ["obj-su-2"]], ["Capstone: solve a school problem", ["obj-su-3", "obj-su-4"]]]),
 ];
 const aiV12: Module[] = [
   mod("m-ai-1", "Working with data", [["Python warm-up", ["obj-fb-4"]], ["Data & datasets", ["obj-fb-4"]], ["Cleaning data", ["obj-fb-4"]], ["Visualising data", ["obj-fb-4"]]]),
@@ -76,10 +86,10 @@ export const curricula: Curriculum[] = [
     ],
   },
   {
-    id: "cur-cls", collection: "SU", title: "Classroom Digital Skills, Grades 5–8", audience: "School pupils (taught by class teachers)", ownerId: "s-yasmin",
+    id: "cur-cls", collection: "SU", title: "Classroom Digital Skills, Grades 5–8", audience: "School pupils (taught by class teachers and Teaching Fellows)", ownerId: "s-yasmin",
     versions: [
-      { id: "cur-cls-v10", label: "v1.0", status: "published", modules: clone(classroomV2).slice(0, 2), changeLog: "Initial classroom units.", createdAt: "2025-08-01", reviewerIds: ["s-maya"], comments: [], approvedBy: "s-maya", approvedAt: "2025-08-28", publishedAt: "2025-09-01" },
-      { id: "cur-cls-v20", label: "v2.0", status: "approved", modules: classroomV2, changeLog: "Adds Unit 3 for Grades 7–8 and aligns all units to the pre/post assessment.", createdAt: "2026-10-01", reviewerIds: ["s-maya", "s-jad"], comments: [{ id: "c-1", authorId: "s-jad", text: "Unit 3 timing works well for 45-minute periods.", at: "2026-10-12T09:00:00", resolved: true }], approvedBy: "s-maya", approvedAt: "2026-10-20" },
+      { id: "cur-cls-v10", label: "v1.0", status: "published", modules: classroomV1, changeLog: "Initial classroom units for Grades 5–6.", createdAt: "2025-08-01", reviewerIds: ["s-maya"], comments: [], approvedBy: "s-maya", approvedAt: "2025-08-28", publishedAt: "2025-09-01" },
+      { id: "cur-cls-v20", label: "v2.0", status: "published", modules: classroomV2, changeLog: "Reorganised by grade (5–8), adds Grades 7 and 8, and aligns every lesson to the pupil pre/post assessment.", createdAt: "2026-07-01", reviewerIds: ["s-maya", "s-jad"], comments: [{ id: "c-1", authorId: "s-jad", text: "Grade 7 timing works well for 45-minute periods.", at: "2026-08-12T09:00:00", resolved: true }], approvedBy: "s-maya", approvedAt: "2026-08-20", publishedAt: "2026-09-01" },
     ],
   },
   {
@@ -123,10 +133,11 @@ const RUBRIC = [
 ];
 
 export const lmsAssignments: LMSAssignment[] = [
-  { id: "asg-web-1", courseId: "crs-web", title: "Responsive landing page", due: "2026-11-06", points: 100, rubric: RUBRIC },
-  { id: "asg-web-2", courseId: "crs-web", title: "Accessible sign-up form", due: "2026-11-20", points: 100, rubric: RUBRIC },
-  { id: "asg-ai-1", courseId: "crs-ai", title: "Explore a city dataset", due: "2026-11-03", points: 100, rubric: RUBRIC },
-  { id: "asg-ai-2", courseId: "crs-ai", title: "Train your first classifier", due: "2026-11-16", points: 100, rubric: RUBRIC },
+  { id: "asg-web-0", courseId: "crs-web", title: "Trace a web request", due: "2026-11-24", points: 20, rubric: RUBRIC.slice(2), lessonTitle: "How the web works" },
+  { id: "asg-web-1", courseId: "crs-web", title: "Responsive landing page", due: "2026-11-06", points: 100, rubric: RUBRIC, lessonTitle: "Responsive design" },
+  { id: "asg-web-2", courseId: "crs-web", title: "Accessible sign-up form", due: "2026-11-20", points: 100, rubric: RUBRIC, lessonTitle: "Forms & validation" },
+  { id: "asg-ai-1", courseId: "crs-ai", title: "Explore a city dataset", due: "2026-11-03", points: 100, rubric: RUBRIC, lessonTitle: "Data & datasets" },
+  { id: "asg-ai-2", courseId: "crs-ai", title: "Train your first classifier", due: "2026-11-16", points: 100, rubric: RUBRIC, lessonTitle: "Training a classifier" },
   { id: "asg-tf-1", courseId: "crs-tf", title: "Lesson plan: loops with block-based coding", due: "2026-11-12", points: 100, rubric: RUBRIC },
   { id: "asg-tf-2", courseId: "crs-tf", title: "Reflection: managing devices in class", due: "2026-11-26", points: 100, rubric: RUBRIC },
 ];
@@ -146,6 +157,7 @@ export function buildSubmissions(fbLearners: { id: string; pathway: string }[], 
   for (const s of fbLearners) {
     if (s.pathway === "web") {
       push("asg-web-1", s.id, true, "2026-11-05T19:00:00");
+      if (s.id !== "fbs-01" && rand() < 0.55) push("asg-web-0", s.id, false, "2026-11-15T17:30:00");
       if (s.id !== "fbs-01" && rand() < 0.4) push("asg-web-2", s.id, false, "2026-11-16T18:00:00");
     }
     if (s.pathway === "ai") {
